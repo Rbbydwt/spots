@@ -4,48 +4,58 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Spotwatch</title>
-<meta name="theme-color" content="#0B315E">
+<meta name="theme-color" content="#F3F0E9" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#0E1217" media="(prefers-color-scheme:dark)">
+<meta name="color-scheme" content="light dark">
 <style>
-:root{--bg:#0B315E;--card:#123f73;--line:#ffffff22;--ink:#fff;--soft:#ffffffb8;--mute:#ffffff80;--acc:#7cc4ff}
+:root{color-scheme:light dark;--bg:#F3F0E9;--card:#FFFFFF;--line:#E4DFD4;--ink:#15191F;--soft:#4D5461;--mute:#8B909A;--acc:#0F5C6E;--on-acc:#FFFFFF;--track:#ECE8DF;--field:#FAF8F3;--tide:#2F6E9E;--bad:#A33B2E;
+--text-primary:var(--ink);--text-secondary:var(--soft);--surface-0:var(--bg);--surface-2:var(--track);--border:var(--line)}
+@media (prefers-color-scheme:dark){:root{--bg:#0E1217;--card:#161B22;--line:#252C36;--ink:#EDF0F4;--soft:#A9B1BD;--mute:#707987;--acc:#74BBC9;--on-acc:#0B1A1E;--track:#1E252E;--field:#11161C;--tide:#6FA8D6;--bad:#E58C80}}
 *{box-sizing:border-box}
-body{margin:0;background:linear-gradient(#0B57A4,#0B315E) fixed;color:var(--ink);font:16px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 40px}
-main{max-width:760px;margin:0 auto;padding:16px}
-header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-h1{font-size:24px;margin:0;flex:1}
-h2{font-size:17px;margin:20px 0 8px}
-button,input,select{font:inherit;color:var(--ink)}
-button{background:#ffffff1f;border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;min-height:40px}
-button.on{background:var(--ink);color:#0B315E;font-weight:600}
-button.primary{background:var(--acc);color:#06264a;font-weight:600;border:0}
-button.danger{color:#ffb4b4}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.seg button{border:0;border-radius:0;background:transparent}
-.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}
-.tabs button{white-space:nowrap}
-.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px}
-.row{display:grid;grid-template-columns:48px 14px 1fr auto;gap:10px;align-items:center;padding:10px 4px;border-top:1px solid var(--line);cursor:pointer}
-.row:first-child{border-top:0}
-.dot{width:14px;height:14px;border-radius:50%}
-.day b{font-size:16px}
-.sub{color:var(--soft);font-size:13px}
-.right{text-align:right;font-size:14px}
-.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;color:#fff}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.005em;padding:env(safe-area-inset-top) 0 48px}
+main{max-width:720px;margin:0 auto;padding:18px 16px}
+header{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+h1{font-size:22px;font-weight:650;letter-spacing:-.02em;margin:0;flex:1}
+h2{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:28px 2px 10px}
+button,input,select{font:inherit;color:var(--ink);letter-spacing:inherit}
+button{background:transparent;border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer;min-height:40px;transition:background .15s}
+button:active{background:var(--track)}
+button.on{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
+button.primary{background:var(--acc);border-color:var(--acc);color:var(--on-acc);font-weight:600}
+button.danger{color:var(--bad)}
+.seg{display:inline-flex;background:var(--track);border-radius:11px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;min-height:34px;padding:4px 14px;border-radius:8px;color:var(--soft);font-weight:550}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{white-space:nowrap;border-radius:9px;color:var(--soft)}
+.tabs button.on{color:var(--bg)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.hero .k{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.hero .big{display:flex;align-items:center;gap:10px;font-size:30px;font-weight:650;letter-spacing:-.03em;line-height:1.1;margin:6px 0 4px}
+.hero .big i{width:12px;height:12px;border-radius:4px;flex:none}
+.hero .num{font-size:44px;font-weight:600;letter-spacing:-.04em;line-height:1;color:var(--ink)}
+.hero .num small{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);text-align:right;margin-top:4px}
+.sub{color:var(--soft);font-size:14px}
+.pill{display:inline-block;min-width:30px;text-align:center;padding:1px 7px;border-radius:6px;font-size:12px;font-weight:650}
 table{width:100%;border-collapse:collapse;font-size:13px}
-th{color:var(--mute);font-weight:500;text-align:left;padding:4px 3px}
-td{padding:5px 3px;border-top:1px solid var(--line);white-space:nowrap}
-.scroll{overflow-x:auto}
-.best td{font-weight:600}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-label{display:block;font-size:13px;color:var(--soft);margin-bottom:3px}
-input,select{width:100%;background:#0B315E;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:40px}
+th{color:var(--mute);font-weight:600;font-size:11px;letter-spacing:.06em;text-transform:uppercase;text-align:left;padding:6px 4px}
+td{padding:7px 4px;border-top:1px solid var(--line);white-space:nowrap}
+.scroll{overflow-x:auto;margin:0 -4px}
+.best td{font-weight:650}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-size:12px;font-weight:550;color:var(--soft);margin-bottom:5px}
+input,select{width:100%;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:8px 11px;min-height:42px}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .note{font-size:13px;color:var(--soft)}
-.err{background:#7a1f1f;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px}
-.tide{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
-.tide span{background:#ffffff1a;border-radius:8px;padding:3px 8px;font-size:13px}
+.err{background:color-mix(in srgb,var(--bad) 14%,var(--card));border:1px solid color-mix(in srgb,var(--bad) 40%,var(--line));color:var(--ink);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.tide{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
+.tide span{background:var(--track);border-radius:8px;padding:4px 10px;font-size:13px;font-weight:550}
 .hide{display:none}
-code{background:#0006;padding:1px 5px;border-radius:5px;word-break:break-all}
-.legend{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+code{background:var(--track);padding:1px 6px;border-radius:5px;word-break:break-all;font-size:13px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -113,11 +123,19 @@ function dirFactor(sp, off) {
 }
 function dirLabel(sp, off) {
   const st = sp.steps;
-  return off <= 4 ? ["Perfect", "#1f9d2e"] : off <= st[0] ? ["Goed", "#2e9a24"] : off <= st[1] ? ["Oké", "#7a9a1f"] : off <= st[2] ? ["Matig", "#b8741f"] : ["Kan niet", "#b02a2a"];
+  return off <= 4 ? ["Perfect", col(100)] : off <= st[0] ? ["Goed", col(85)] : off <= st[1] ? ["Oké", col(60)] : off <= st[2] ? ["Matig", col(35)] : ["Kan niet", col(0)];
 }
 function windFactor(sp, ws) { return ws < sp.min ? Math.pow(ws / sp.min, 1.5) : ws > sp.max ? 0.3 : 1; }
 function score(sp, h) { return Math.round(100 * windFactor(sp, h.ws) * dirFactor(sp, offDeg(sp, h.wd))); }
-function col(m) { return "hsl(" + Math.round(m * 1.25) + ",62%," + (m > 55 ? 34 : 42) + "%)"; }
+const DARKQ = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : { matches: false };
+if (DARKQ.addEventListener) DARKQ.addEventListener("change", () => { try { draw(); } catch (e) {} });
+const STOPS_L = [[172, 88, 74], [190, 134, 30], [28, 128, 86]], STOPS_D = [[206, 120, 106], [224, 176, 82], [86, 190, 142]];
+function rgb(m) {
+  const st = DARKQ.matches ? STOPS_D : STOPS_L, t = Math.max(0, Math.min(100, m)) / 50, i = t >= 1 ? 1 : 0, f = t - i;
+  return st[i].map((a, k) => Math.round(a + (st[i + 1][k] - a) * f));
+}
+function col(m) { return "rgb(" + rgb(m).join(",") + ")"; }
+function inkOn(m) { const c = rgb(m), l = (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255; return l > 0.6 ? "#14181E" : "#fff"; }
 function verdict(m) { return m >= 75 ? "Surfdag" : m >= 45 ? "Misschien" : "Geen surfdag"; }
 
 // Data ophalen: wind van KNMI HARMONIE, golven/stroming/getij van Open-Meteo Marine
@@ -216,38 +234,44 @@ function draw() {
   const tt = (x, y, t, o = {}) => '<text x="' + x + '" y="' + y + '" font-size="' + (o.fs || 11) + '" fill="' + (o.c || "var(--text-secondary)") + '" text-anchor="' + (o.a || "middle") + '"' + (o.w ? ' font-weight="500"' : "") + (o.op ? ' opacity="' + o.op + '"' : "") + ">" + t + "</text>";
   const vane = (x, y, wd, c) => '<g transform="translate(' + x + "," + y + ") rotate(" + (wd + 180) + ')"><line x1="0" y1="5" x2="0" y2="-6" stroke="' + c + '" stroke-width="1.6" stroke-linecap="round"/><path d="M0,-8 L3.6,-2 L-3.6,-2Z" fill="' + c + '"/></g>';
   const RH = 96, X0 = 32, RW = 214, kmax = Math.max(32, ...arr.map(x => x.ws * MS2KN));
-  let h = '<div class="card"><div class="note" style="margin-bottom:6px">Blokken tussen eerste en laatste licht. Per blok: vaan met graden (wijst waarheen de wind waait), score 0 tot 100, windstaaf en ' + (S.unit === "kn" ? "knopen" : "m/s") + '. Kader is het beste venster van 3 uur. Blauwe lijn is het getij. Tik op een dag voor het uurdetail.</div>';
+  const top = infos.slice().sort((p, q) => q[1].m - p[1].m)[0];
+  let h = "";
+  if (top) {
+    const [tk, ti] = top, nm = dayName(tk).split(" "), win = hh(ti.from).slice(0, 2) + "–" + hh(ti.to).slice(0, 2) + "u";
+    h += '<div class="card hero"><div><div class="k">Beste kans · ' + esc(sp.name) + '</div><div class="big"><i style="background:' + col(ti.m) + '"></i>' + verdict(ti.m) + '</div><div class="sub">' + nm[0] + " " + nm[1] + " · " + win + " · " + fw(ti.ws) + " " + u() + '</div></div><div class="num">' + ti.m + '<small>score</small></div></div>';
+  }
+  h += '<div class="card"><div class="note" style="margin-bottom:8px">Per uur tussen eerste en laatste licht: vaan met graden, score, windstaaf en ' + (S.unit === "kn" ? "knopen" : "m/s") + '. Kader is het beste venster van 3 uur, de stippellijn het getij. Tik op een dag voor het uurdetail.</div>';
   h += '<svg viewBox="0 0 360 ' + (infos.length * RH + 6) + '" style="display:block;width:100%;height:auto" role="img" aria-label="Dagbanen met uurblokken, vaan, score en wind">';
   infos.forEach(([k, i], r) => {
     const y = 4 + r * RH, bl = blocks(sp, days[k]), n = bl.length, tot = bl.reduce((u, b) => u + b.n, 0), bw = RW / tot, g = i.m >= 45;
-    if (k === SELDAY) h += '<rect x="0" y="' + (y - 2) + '" width="360" height="' + (RH - 2) + '" rx="8" fill="var(--surface-0)" opacity=".5"/>';
+    if (k === SELDAY) h += '<rect x="0" y="' + (y - 2) + '" width="360" height="' + (RH - 2) + '" rx="10" fill="var(--surface-0)"/>';
     if (r) h += '<line x1="0" x2="360" y1="' + (y - 3) + '" y2="' + (y - 3) + '" stroke="var(--border)"/>';
     h += tt(15, y + 50, dayName(k).split(" ")[0], { fs: 13, w: 1, c: "var(--text-primary)" }) + tt(15, y + 64, dayName(k).split(" ")[1], { fs: 11 });
     let tp = "", sl = bl.map(b => b.sea).filter(v => v != null), lo = Math.min(...sl), hi = Math.max(...sl), cx = X0;
     bl.forEach(b => {
       const w = b.n * bw, mid = cx + w / 2 - 1.5, bh = Math.max(3, Math.min(1, b.ws * MS2KN / kmax) * 26);
-      h += vane(mid, y + 12, b.wd, col(b.s)) + tt(mid, y + 30, Math.round(b.wd), { op: 0.75 }) + '<rect x="' + cx + '" y="' + (y + 36) + '" width="' + (w - 3) + '" height="42" rx="3" fill="var(--surface-2)"/>' + tt(mid, y + 49, b.s, { c: col(b.s), w: 1 }) +
+      h += vane(mid, y + 12, b.wd, col(b.s)) + tt(mid, y + 29, Math.round(b.wd), { fs: 8.5, op: 0.7 }) + '<rect x="' + cx + '" y="' + (y + 36) + '" width="' + (w - 3) + '" height="42" rx="4" fill="var(--surface-2)"/>' + tt(mid, y + 49, b.s, { c: "var(--soft)", w: 1 }) +
         '<rect x="' + cx + '" y="' + (y + 78 - bh) + '" width="' + (w - 3) + '" height="' + bh + '" rx="2" fill="' + col(b.s) + '"/>' + tt(mid, y + 91, Math.round(cv(b.ws)), { op: 0.8 });
       if (b.sea != null && hi > lo) tp += (tp ? "L" : "M") + mid + "," + (y + 72 - (b.sea - lo) / (hi - lo) * 12);
       cx += w;
     });
-    if (tp) h += '<path d="' + tp + '" fill="none" stroke="#378ADD" stroke-width="1.5" stroke-dasharray="3 3" opacity=".75"/>';
-    if (g) { const bi0 = bl.findIndex(b => b.hr + b.n > i.from), px = X0 + bl.slice(0, Math.max(0, bi0)).reduce((u, b) => u + b.n, 0) * bw; h += '<rect x="' + (px - 2) + '" y="' + (y + 1) + '" width="' + (3 * bw + 1) + '" height="92" rx="5" fill="none" stroke="var(--text-primary)" stroke-width="1.8"/>'; }
+    if (tp) h += '<path d="' + tp + '" fill="none" stroke="var(--tide)" stroke-width="1.5" stroke-dasharray="3 3" opacity=".9"/>';
+    if (g) { const bi0 = bl.findIndex(b => b.hr + b.n > i.from), px = X0 + bl.slice(0, Math.max(0, bi0)).reduce((u, b) => u + b.n, 0) * bw; h += '<rect x="' + (px - 2) + '" y="' + (y + 1) + '" width="' + (3 * bw + 1) + '" height="92" rx="5" fill="none" stroke="var(--text-primary)" stroke-width="1.6"/>'; }
     h += tt(X0 + RW + 10, y + 46, g ? hh(i.from).slice(0, 2) + "–" + hh(i.to).slice(0, 2) + "u" : "–", { a: "start", fs: 15, w: 1, c: "var(--text-primary)" });
-    h += g ? tt(X0 + RW + 10, y + 63, fw(i.ws) + " " + u(), { a: "start", fs: 12 }) + tt(X0 + RW + 10, y + 79, "score " + i.m, { a: "start", fs: 12, c: col(i.m), w: 1 }) : tt(X0 + RW + 10, y + 63, "geen venster", { a: "start", fs: 12 });
+    h += g ? tt(X0 + RW + 10, y + 63, fw(i.ws) + " " + u(), { a: "start", fs: 12 }) + tt(X0 + RW + 10, y + 79, "score " + i.m, { a: "start", fs: 12, c: "var(--soft)", w: 1 }) : tt(X0 + RW + 10, y + 63, "geen venster", { a: "start", fs: 12 });
     h += '<rect class="hit" data-d="' + k + '" x="0" y="' + (y - 2) + '" width="360" height="' + (RH - 2) + '" fill="transparent" style="cursor:pointer"/>';
   });
   h += "</svg></div>";
   // Detail van de gekozen dag
   const d = days[SELDAY] || [], tl = tides(d);
-  h += '<div class="card"><b>' + dayName(SELDAY) + " per uur</b>";
+  h += '<div class="card"><div style="font-size:17px;font-weight:650;letter-spacing:-.02em">' + dayName(SELDAY) + " per uur</div>";
   h += '<div class="tide">' + (tl.length ? tl.map(x => "<span>" + (x[0] === "HW" ? "Hoogwater " : "Laagwater ") + hh(x[1]) + "</span>").join("") : "<span>Geen getijgegevens</span>") + "</div>";
   h += '<div class="note" style="margin:6px 0">Stroming en getij komen uit een grof zeemodel (ongeveer 8 km). Gebruik ze als richting, niet als exacte tijd.</div>';
   h += '<div class="scroll"><table><tr><th>Uur</th><th>Score</th><th>Wind (' + u() + ')</th><th>Vlaag</th><th>Richting</th><th>Golf</th><th>Periode</th><th>Water</th><th>Stroom (' + (S.unit === "kn" ? "kn" : "m/s") + ")</th><th>Temp</th></tr>";
   const bi = dayInfo(sp, d);
   d.filter(x => x.hr >= rng(SELDAY)[0] && x.hr <= rng(SELDAY)[1]).forEach((x, idx, a) => {
     const sc = score(sp, x), inBest = bi && x.hr >= bi.from && x.hr < bi.to, prev = a[idx - 1], tr = prev && x.sea != null && prev.sea != null ? (x.sea > prev.sea ? "↑" : "↓") : "";
-    h += '<tr class="' + (inBest ? "best" : "") + '"><td>' + hh(x.hr) + '</td><td><span class="pill" style="background:' + col(sc) + '">' + sc + "</span></td><td>" + fw(x.ws) + "</td><td>" + fw(x.gust) + "</td><td>" + arrow(x.wd) + " " + Math.round(x.wd) + "°</td><td>" +
+    h += '<tr class="' + (inBest ? "best" : "") + '"><td>' + hh(x.hr) + '</td><td><span class="pill" style="background:' + col(sc) + ';color:' + inkOn(sc) + '">' + sc + "</span></td><td>" + fw(x.ws) + "</td><td>" + fw(x.gust) + "</td><td>" + arrow(x.wd) + " " + Math.round(x.wd) + "°</td><td>" +
       (x.wave != null ? x.wave.toFixed(1).replace(".", ",") + " m" : "–") + "</td><td>" + (x.per != null ? Math.round(x.per) + " s" : "–") + "</td><td>" + (x.sea != null ? x.sea.toFixed(2).replace(".", ",") + " m " + tr : "–") + "</td><td>" +
       (x.cur != null ? fw(x.cur / 3.6) + " " + arrow(x.curd) : "–") + "</td><td>" + (x.temp != null ? Math.round(x.temp) + "°" : "–") + "</td></tr>";
   });
