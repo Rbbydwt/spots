@@ -129,7 +129,7 @@ async function getJSON(url) {
 async function fetchSpot(sp) {
   const tz = "&timezone=Europe%2FAmsterdam", ll = "latitude=" + sp.lat + "&longitude=" + sp.lon;
   const [w, m] = await Promise.all([
-    getJSON("https://api.open-meteo.com/v1/forecast?" + ll + "&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m&models=knmi_seamless&wind_speed_unit=ms&cell_selection=sea&forecast_days=7" + tz),
+    getJSON("https://api.open-meteo.com/v1/forecast?" + ll + "&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m&models=knmi_seamless&daily=sunrise,sunset&wind_speed_unit=ms&cell_selection=sea&forecast_days=7" + tz),
     getJSON("https://marine-api.open-meteo.com/v1/marine?" + ll + "&hourly=wave_height,wave_period,wave_direction,ocean_current_velocity,ocean_current_direction,sea_level_height_msl&forecast_days=7" + tz).catch(() => null)
   ]);
   const H = w.hourly, M = m && m.hourly, out = [];
@@ -142,6 +142,8 @@ async function fetchSpot(sp) {
       cur: g("ocean_current_velocity"), curd: g("ocean_current_direction"), sea: g("sea_level_height_msl")
     });
   });
+  out.sun = {};
+  if (w.daily && w.daily.time) w.daily.time.forEach((d, i) => { out.sun[d] = [w.daily.sunrise[i], w.daily.sunset[i]]; });
   return out;
 }
 async function refresh() {
@@ -153,8 +155,27 @@ async function refresh() {
 }
 
 // Beste venster van 3 uur per dag
+let SUN = {};
+const dec = t => +t.slice(11, 13) + +t.slice(14, 16) / 60;
+// Eerste licht is zonsopkomst min 40 min, laatste licht is zonsondergang plus 40 min
+function rng(day) {
+  const z = SUN && SUN[day]; if (!z) return [8, 16];
+  return [Math.max(3, Math.floor(dec(z[0]) - 0.67)), Math.min(22, Math.ceil(dec(z[1]) + 0.67) - 1)];
+}
+function circMean(a) { const x = a.reduce((u, v) => u + Math.sin(v * Math.PI / 180), 0), y = a.reduce((u, v) => u + Math.cos(v * Math.PI / 180), 0); return (Math.atan2(x, y) * 180 / Math.PI + 360) % 360; }
+// Blokken van 1 uur tussen eerste en laatste licht. Zijn het er meer dan 10, dan worden het blokken van 2 uur.
+function blocks(sp, hrs) {
+  if (!hrs.length) return [];
+  const [f, l] = rng(hrs[0].day), win = hrs.filter(h => h.hr >= f && h.hr <= l), step = win.length > 10 ? 2 : 1, out = [];
+  for (let i = 0; i < win.length; i += step) {
+    const g = win.slice(i, i + step), av = k => g.reduce((u, p) => u + (p[k] || 0), 0) / g.length;
+    out.push({ hr: g[0].hr, n: g.length, ws: av("ws"), wd: circMean(g.map(p => p.wd)), s: Math.round(g.reduce((u, p) => u + score(sp, p), 0) / g.length), sea: g[0].sea });
+  }
+  return out;
+}
 function dayInfo(sp, hrs) {
-  const win = hrs.filter(h => h.hr >= HOURS[0] && h.hr <= HOURS[1]);
+  if (!hrs.length) return null;
+  const [f, l] = rng(hrs[0].day), win = hrs.filter(h => h.hr >= f && h.hr <= l);
   let best = null;
   for (let i = 0; i + 3 <= win.length; i++) {
     const w = win.slice(i, i + 3), m = w.reduce((a, h) => a + score(sp, h), 0) / 3;
@@ -188,17 +209,35 @@ function draw() {
   S.spots.forEach(sp => { const b = document.createElement("button"); b.textContent = sp.name; b.className = sp.id === S.sel ? "on" : ""; b.onclick = () => { S.sel = sp.id; SELDAY = null; save(); draw(); }; $("tabs").appendChild(b); });
   const sp = spot(), arr = DATA[sp.id], v = $("view");
   if (!arr) { v.innerHTML = '<div class="card">Nog geen gegevens voor deze spot.</div>'; drawSettings(); return; }
+  SUN = arr.sun || {};
   const days = groupDays(arr), keys = Object.keys(days);
   const infos = keys.map(k => [k, dayInfo(sp, days[k])]).filter(x => x[1]);
   if (!SELDAY || !days[SELDAY]) SELDAY = (infos.slice().sort((a, b) => b[1].m - a[1].m)[0] || infos[0] || [keys[0]])[0];
-  let h = '<div class="card"><div class="legend"><span class="pill" style="background:#1f9d2e">≥75 surfdag</span><span class="pill" style="background:#b8741f">45–74 misschien</span><span class="pill" style="background:#b02a2a">&lt;45 geen</span></div>';
-  infos.forEach(([k, i]) => {
-    const t = days[k].filter(x => x.hr >= 12 && x.hr <= 14)[0], off = Math.round(offDeg(sp, i.wd)), dl = dirLabel(sp, off);
-    h += '<div class="row" data-d="' + k + '"><div class="day"><b>' + dayName(k) + '</b></div><div class="dot" style="background:' + col(i.m) + '"></div>' +
-      '<div><b>' + verdict(i.m) + " · " + i.m + '</b><div class="sub">' + hh(i.from) + "–" + hh(i.to) + " · " + fw(i.ws) + " " + u() + " uit " + compass(i.wd) + " " + Math.round(i.wd) + "° (" + dl[0].toLowerCase() + ")</div></div>" +
-      '<div class="right">' + (t && t.temp != null ? Math.round(t.temp) + "°C" : "") + (t && t.wave != null ? "<br>" + t.wave.toFixed(1).replace(".", ",") + " m golf" : "") + "</div></div>";
+  const tt = (x, y, t, o = {}) => '<text x="' + x + '" y="' + y + '" font-size="' + (o.fs || 11) + '" fill="' + (o.c || "var(--text-secondary)") + '" text-anchor="' + (o.a || "middle") + '"' + (o.w ? ' font-weight="500"' : "") + (o.op ? ' opacity="' + o.op + '"' : "") + ">" + t + "</text>";
+  const vane = (x, y, wd, c) => '<g transform="translate(' + x + "," + y + ") rotate(" + (wd + 180) + ')"><line x1="0" y1="5" x2="0" y2="-6" stroke="' + c + '" stroke-width="1.6" stroke-linecap="round"/><path d="M0,-8 L3.6,-2 L-3.6,-2Z" fill="' + c + '"/></g>';
+  const RH = 96, X0 = 32, RW = 214, kmax = Math.max(32, ...arr.map(x => x.ws * MS2KN));
+  let h = '<div class="card"><div class="note" style="margin-bottom:6px">Blokken tussen eerste en laatste licht. Per blok: vaan met graden (wijst waarheen de wind waait), score 0 tot 100, windstaaf en ' + (S.unit === "kn" ? "knopen" : "m/s") + '. Kader is het beste venster van 3 uur. Blauwe lijn is het getij. Tik op een dag voor het uurdetail.</div>';
+  h += '<svg viewBox="0 0 360 ' + (infos.length * RH + 6) + '" style="display:block;width:100%;height:auto" role="img" aria-label="Dagbanen met uurblokken, vaan, score en wind">';
+  infos.forEach(([k, i], r) => {
+    const y = 4 + r * RH, bl = blocks(sp, days[k]), n = bl.length, tot = bl.reduce((u, b) => u + b.n, 0), bw = RW / tot, g = i.m >= 45;
+    if (k === SELDAY) h += '<rect x="0" y="' + (y - 2) + '" width="360" height="' + (RH - 2) + '" rx="8" fill="var(--surface-0)" opacity=".5"/>';
+    if (r) h += '<line x1="0" x2="360" y1="' + (y - 3) + '" y2="' + (y - 3) + '" stroke="var(--border)"/>';
+    h += tt(15, y + 50, dayName(k).split(" ")[0], { fs: 13, w: 1, c: "var(--text-primary)" }) + tt(15, y + 64, dayName(k).split(" ")[1], { fs: 11 });
+    let tp = "", sl = bl.map(b => b.sea).filter(v => v != null), lo = Math.min(...sl), hi = Math.max(...sl), cx = X0;
+    bl.forEach(b => {
+      const w = b.n * bw, mid = cx + w / 2 - 1.5, bh = Math.max(3, Math.min(1, b.ws * MS2KN / kmax) * 26);
+      h += vane(mid, y + 12, b.wd, col(b.s)) + tt(mid, y + 30, Math.round(b.wd), { op: 0.75 }) + '<rect x="' + cx + '" y="' + (y + 36) + '" width="' + (w - 3) + '" height="42" rx="3" fill="var(--surface-2)"/>' + tt(mid, y + 49, b.s, { c: col(b.s), w: 1 }) +
+        '<rect x="' + cx + '" y="' + (y + 78 - bh) + '" width="' + (w - 3) + '" height="' + bh + '" rx="2" fill="' + col(b.s) + '"/>' + tt(mid, y + 91, Math.round(cv(b.ws)), { op: 0.8 });
+      if (b.sea != null && hi > lo) tp += (tp ? "L" : "M") + mid + "," + (y + 72 - (b.sea - lo) / (hi - lo) * 12);
+      cx += w;
+    });
+    if (tp) h += '<path d="' + tp + '" fill="none" stroke="#378ADD" stroke-width="1.5" stroke-dasharray="3 3" opacity=".75"/>';
+    if (g) { const bi0 = bl.findIndex(b => b.hr + b.n > i.from), px = X0 + bl.slice(0, Math.max(0, bi0)).reduce((u, b) => u + b.n, 0) * bw; h += '<rect x="' + (px - 2) + '" y="' + (y + 1) + '" width="' + (3 * bw + 1) + '" height="92" rx="5" fill="none" stroke="var(--text-primary)" stroke-width="1.8"/>'; }
+    h += tt(X0 + RW + 10, y + 46, g ? hh(i.from).slice(0, 2) + "–" + hh(i.to).slice(0, 2) + "u" : "–", { a: "start", fs: 15, w: 1, c: "var(--text-primary)" });
+    h += g ? tt(X0 + RW + 10, y + 63, fw(i.ws) + " " + u(), { a: "start", fs: 12 }) + tt(X0 + RW + 10, y + 79, "score " + i.m, { a: "start", fs: 12, c: col(i.m), w: 1 }) : tt(X0 + RW + 10, y + 63, "geen venster", { a: "start", fs: 12 });
+    h += '<rect class="hit" data-d="' + k + '" x="0" y="' + (y - 2) + '" width="360" height="' + (RH - 2) + '" fill="transparent" style="cursor:pointer"/>';
   });
-  h += "</div>";
+  h += "</svg></div>";
   // Detail van de gekozen dag
   const d = days[SELDAY] || [], tl = tides(d);
   h += '<div class="card"><b>' + dayName(SELDAY) + " per uur</b>";
@@ -206,7 +245,7 @@ function draw() {
   h += '<div class="note" style="margin:6px 0">Stroming en getij komen uit een grof zeemodel (ongeveer 8 km). Gebruik ze als richting, niet als exacte tijd.</div>';
   h += '<div class="scroll"><table><tr><th>Uur</th><th>Score</th><th>Wind (' + u() + ')</th><th>Vlaag</th><th>Richting</th><th>Golf</th><th>Periode</th><th>Water</th><th>Stroom (' + (S.unit === "kn" ? "kn" : "m/s") + ")</th><th>Temp</th></tr>";
   const bi = dayInfo(sp, d);
-  d.filter(x => x.hr >= HOURS[0] && x.hr <= HOURS[1]).forEach((x, idx, a) => {
+  d.filter(x => x.hr >= rng(SELDAY)[0] && x.hr <= rng(SELDAY)[1]).forEach((x, idx, a) => {
     const sc = score(sp, x), inBest = bi && x.hr >= bi.from && x.hr < bi.to, prev = a[idx - 1], tr = prev && x.sea != null && prev.sea != null ? (x.sea > prev.sea ? "↑" : "↓") : "";
     h += '<tr class="' + (inBest ? "best" : "") + '"><td>' + hh(x.hr) + '</td><td><span class="pill" style="background:' + col(sc) + '">' + sc + "</span></td><td>" + fw(x.ws) + "</td><td>" + fw(x.gust) + "</td><td>" + arrow(x.wd) + " " + Math.round(x.wd) + "°</td><td>" +
       (x.wave != null ? x.wave.toFixed(1).replace(".", ",") + " m" : "–") + "</td><td>" + (x.per != null ? Math.round(x.per) + " s" : "–") + "</td><td>" + (x.sea != null ? x.sea.toFixed(2).replace(".", ",") + " m " + tr : "–") + "</td><td>" +
@@ -214,7 +253,7 @@ function draw() {
   });
   h += "</table></div><div class=\"note\" style=\"margin-top:6px\">Vette rijen zijn het beste venster van 3 uur. Water ↑ is opkomend, ↓ is aflopend. Pijltje bij stroming wijst waarheen het water stroomt.</div></div>";
   v.innerHTML = h;
-  v.querySelectorAll(".row").forEach(r => r.onclick = () => { SELDAY = r.dataset.d; draw(); });
+  v.querySelectorAll(".hit").forEach(r => r.onclick = () => { SELDAY = r.dataset.d; draw(); });
   drawSettings(); drawSync();
 }
 
