@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Spotwatch</title>
+<meta name="theme-color" content="#0B315E">
+<style>
+:root{--bg:#0B315E;--card:#123f73;--line:#ffffff22;--ink:#fff;--soft:#ffffffb8;--mute:#ffffff80;--acc:#7cc4ff}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(#0B57A4,#0B315E) fixed;color:var(--ink);font:16px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 40px}
+main{max-width:760px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:24px;margin:0;flex:1}
+h2{font-size:17px;margin:20px 0 8px}
+button,input,select{font:inherit;color:var(--ink)}
+button{background:#ffffff1f;border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;min-height:40px}
+button.on{background:var(--ink);color:#0B315E;font-weight:600}
+button.primary{background:var(--acc);color:#06264a;font-weight:600;border:0}
+button.danger{color:#ffb4b4}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}
+.tabs button{white-space:nowrap}
+.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px}
+.row{display:grid;grid-template-columns:48px 14px 1fr auto;gap:10px;align-items:center;padding:10px 4px;border-top:1px solid var(--line);cursor:pointer}
+.row:first-child{border-top:0}
+.dot{width:14px;height:14px;border-radius:50%}
+.day b{font-size:16px}
+.sub{color:var(--soft);font-size:13px}
+.right{text-align:right;font-size:14px}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;color:#fff}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{color:var(--mute);font-weight:500;text-align:left;padding:4px 3px}
+td{padding:5px 3px;border-top:1px solid var(--line);white-space:nowrap}
+.scroll{overflow-x:auto}
+.best td{font-weight:600}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:13px;color:var(--soft);margin-bottom:3px}
+input,select{width:100%;background:#0B315E;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:40px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.note{font-size:13px;color:var(--soft)}
+.err{background:#7a1f1f;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.tide{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.tide span{background:#ffffff1a;border-radius:8px;padding:3px 8px;font-size:13px}
+.hide{display:none}
+code{background:#0006;padding:1px 5px;border-radius:5px;word-break:break-all}
+.legend{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Spotwatch</h1>
+  <div class="seg" id="unitSeg"><button data-u="ms">m/s</button><button data-u="kn">kn</button></div>
+  <button id="reload" aria-label="Ververs">Ververs</button>
+</header>
+<div id="err"></div>
+<div class="tabs" id="tabs"></div>
+<div id="view"></div>
+<h2>Spots en voorkeuren</h2>
+<div id="settings"></div>
+<h2>Koppeling met de widget</h2>
+<div class="card" id="sync"></div>
+</main>
+<script>
+"use strict";
+const MS2KN = 1.943844, KEY = "spotwatch.v1", HOURS = [6, 22];
+const DAYS = ["zo", "ma", "di", "wo", "do", "vr", "za"];
+const DEFAULTS = {
+  unit: "ms", sel: "wijk", gist: "", token: "",
+  spots: [
+    { id: "wijk", name: "Wijk aan Zee", lat: 52.494, lon: 4.597, dir: 220, dir2: 340, steps: [10, 20, 30, 40], min: 10.5, max: 20 },
+    { id: "sche", name: "Scheveningen", lat: 52.108, lon: 4.272, dir: 235, dir2: null, steps: [10, 20, 30, 40], min: 10.5, max: 20 },
+    { id: "oud", name: "Ouddorp", lat: 51.77, lon: 3.85, dir: 240, dir2: null, steps: [10, 20, 30, 40], min: 10.5, max: 20 },
+    { id: "hoek", name: "Hoek van Holland", lat: 51.98, lon: 4.1, dir: 260, dir2: null, steps: [10, 20, 30, 40], min: 10.5, max: 20 }
+  ]
+};
+let S, DATA = {}, SELDAY = null, saveT = null;
+
+function load() {
+  try { const r = JSON.parse(localStorage.getItem(KEY)); if (r && r.spots) return Object.assign({}, DEFAULTS, r); } catch (e) {}
+  return JSON.parse(JSON.stringify(DEFAULTS));
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  clearTimeout(saveT); saveT = setTimeout(pushGist, 1500);
+}
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const num = v => (v === "" || v == null || isNaN(+v)) ? null : +v;
+const u = () => S.unit === "kn" ? "kn" : "m/s";
+const cv = ms => S.unit === "kn" ? ms * MS2KN : ms;
+const fw = ms => ms == null ? "–" : cv(ms).toFixed(S.unit === "kn" ? 0 : 1).replace(".", ",");
+const fromUnit = v => S.unit === "kn" ? v / MS2KN : v;
+const spot = () => S.spots.find(s => s.id === S.sel) || S.spots[0];
+
+// Score: windkracht x windrichting. Richting volgt jouw trappen: 0-10 graden eraf goed, 20 oke, 30 matig, 40 kan niet.
+function offDeg(sp, wd) {
+  const ds = [sp.dir, sp.dir2].filter(x => x != null);
+  if (!ds.length) return 0;
+  return Math.min(...ds.map(d => { const x = Math.abs(((wd - d) % 360 + 540) % 360 - 180); return x; }));
+}
+function dirFactor(sp, off) {
+  const st = sp.steps, pts = [[0, 1], [st[0], 0.9], [st[1], 0.65], [st[2], 0.35], [st[3], 0]];
+  if (off >= st[3]) return 0;
+  for (let i = 1; i < pts.length; i++) if (off <= pts[i][0]) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+    return x1 === x0 ? y1 : y0 + (y1 - y0) * (off - x0) / (x1 - x0);
+  }
+  return 0;
+}
+function dirLabel(sp, off) {
+  const st = sp.steps;
+  return off <= 4 ? ["Perfect", "#1f9d2e"] : off <= st[0] ? ["Goed", "#2e9a24"] : off <= st[1] ? ["Oké", "#7a9a1f"] : off <= st[2] ? ["Matig", "#b8741f"] : ["Kan niet", "#b02a2a"];
+}
+function windFactor(sp, ws) { return ws < sp.min ? Math.pow(ws / sp.min, 1.5) : ws > sp.max ? 0.3 : 1; }
+function score(sp, h) { return Math.round(100 * windFactor(sp, h.ws) * dirFactor(sp, offDeg(sp, h.wd))); }
+function col(m) { return "hsl(" + Math.round(m * 1.25) + ",62%," + (m > 55 ? 34 : 42) + "%)"; }
+function verdict(m) { return m >= 75 ? "Surfdag" : m >= 45 ? "Misschien" : "Geen surfdag"; }
+
+// Data ophalen: wind van KNMI HARMONIE, golven/stroming/getij van Open-Meteo Marine
+async function getJSON(url) {
+  const r = await fetch(url); const j = await r.json();
+  if (!r.ok || j.error) throw new Error(j.reason || ("HTTP " + r.status));
+  return j;
+}
+async function fetchSpot(sp) {
+  const tz = "&timezone=Europe%2FAmsterdam", ll = "latitude=" + sp.lat + "&longitude=" + sp.lon;
+  const [w, m] = await Promise.all([
+    getJSON("https://api.open-meteo.com/v1/forecast?" + ll + "&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m&models=knmi_seamless&wind_speed_unit=ms&cell_selection=sea&forecast_days=7" + tz),
+    getJSON("https://marine-api.open-meteo.com/v1/marine?" + ll + "&hourly=wave_height,wave_period,wave_direction,ocean_current_velocity,ocean_current_direction,sea_level_height_msl&forecast_days=7" + tz).catch(() => null)
+  ]);
+  const H = w.hourly, M = m && m.hourly, out = [];
+  H.time.forEach((t, i) => {
+    const mi = M ? M.time.indexOf(t) : -1, g = k => (mi >= 0 && M[k] ? M[k][mi] : null);
+    if (H.wind_speed_10m[i] == null) return;
+    out.push({
+      t, day: t.slice(0, 10), hr: +t.slice(11, 13), ws: H.wind_speed_10m[i], wd: H.wind_direction_10m[i], gust: H.wind_gusts_10m ? H.wind_gusts_10m[i] : null,
+      temp: H.temperature_2m ? H.temperature_2m[i] : null, wave: g("wave_height"), per: g("wave_period"), wdir: g("wave_direction"),
+      cur: g("ocean_current_velocity"), curd: g("ocean_current_direction"), sea: g("sea_level_height_msl")
+    });
+  });
+  return out;
+}
+async function refresh() {
+  $("err").innerHTML = ""; $("view").innerHTML = '<div class="card">Gegevens ophalen…</div>';
+  const errs = [];
+  await Promise.all(S.spots.map(async sp => { try { DATA[sp.id] = await fetchSpot(sp); } catch (e) { errs.push(sp.name + ": " + e.message); } }));
+  if (errs.length) $("err").innerHTML = '<div class="err">Ophalen mislukt voor ' + esc(errs.join(" | ")) + ". Probeer het straks opnieuw.</div>";
+  draw();
+}
+
+// Beste venster van 3 uur per dag
+function dayInfo(sp, hrs) {
+  const win = hrs.filter(h => h.hr >= HOURS[0] && h.hr <= HOURS[1]);
+  let best = null;
+  for (let i = 0; i + 3 <= win.length; i++) {
+    const w = win.slice(i, i + 3), m = w.reduce((a, h) => a + score(sp, h), 0) / 3;
+    if (!best || m > best.m) best = { w, m };
+  }
+  if (!best) return null;
+  const ws = best.w.reduce((a, h) => a + h.ws, 0) / 3;
+  return { m: Math.round(best.m), from: best.w[0].hr, to: best.w[2].hr + 1, ws, wd: best.w[1].wd, hrs: win };
+}
+function groupDays(arr) { const g = {}; arr.forEach(h => (g[h.day] = g[h.day] || []).push(h)); return g; }
+function dayName(d) { return DAYS[new Date(d + "T12:00:00").getDay()] + " " + d.slice(8); }
+
+// Getij uit zeeniveau: hoog en laag water zijn de toppen en dalen
+function tides(hrs) {
+  const out = [];
+  for (let i = 1; i < hrs.length - 1; i++) {
+    const a = hrs[i - 1].sea, b = hrs[i].sea, c = hrs[i + 1].sea;
+    if (a == null || b == null || c == null) continue;
+    if (b > a && b >= c) out.push(["HW", hrs[i].hr]);
+    if (b < a && b <= c) out.push(["LW", hrs[i].hr]);
+  }
+  return out;
+}
+const hh = h => String(h).padStart(2, "0") + ":00";
+function arrow(dg) { return dg == null ? "" : "↑↗→↘↓↙←↖".split("")[Math.round(((dg + 180) % 360) / 45) % 8]; }
+function compass(dg) { return ["N", "NO", "O", "ZO", "Z", "ZW", "W", "NW"][Math.round(dg / 45) % 8]; }
+
+function draw() {
+  $("unitSeg").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.u === S.unit));
+  $("tabs").innerHTML = "";
+  S.spots.forEach(sp => { const b = document.createElement("button"); b.textContent = sp.name; b.className = sp.id === S.sel ? "on" : ""; b.onclick = () => { S.sel = sp.id; SELDAY = null; save(); draw(); }; $("tabs").appendChild(b); });
+  const sp = spot(), arr = DATA[sp.id], v = $("view");
+  if (!arr) { v.innerHTML = '<div class="card">Nog geen gegevens voor deze spot.</div>'; drawSettings(); return; }
+  const days = groupDays(arr), keys = Object.keys(days);
+  const infos = keys.map(k => [k, dayInfo(sp, days[k])]).filter(x => x[1]);
+  if (!SELDAY || !days[SELDAY]) SELDAY = (infos.slice().sort((a, b) => b[1].m - a[1].m)[0] || infos[0] || [keys[0]])[0];
+  let h = '<div class="card"><div class="legend"><span class="pill" style="background:#1f9d2e">≥75 surfdag</span><span class="pill" style="background:#b8741f">45–74 misschien</span><span class="pill" style="background:#b02a2a">&lt;45 geen</span></div>';
+  infos.forEach(([k, i]) => {
+    const t = days[k].filter(x => x.hr >= 12 && x.hr <= 14)[0], off = Math.round(offDeg(sp, i.wd)), dl = dirLabel(sp, off);
+    h += '<div class="row" data-d="' + k + '"><div class="day"><b>' + dayName(k) + '</b></div><div class="dot" style="background:' + col(i.m) + '"></div>' +
+      '<div><b>' + verdict(i.m) + " · " + i.m + '</b><div class="sub">' + hh(i.from) + "–" + hh(i.to) + " · " + fw(i.ws) + " " + u() + " uit " + compass(i.wd) + " " + Math.round(i.wd) + "° (" + dl[0].toLowerCase() + ")</div></div>" +
+      '<div class="right">' + (t && t.temp != null ? Math.round(t.temp) + "°C" : "") + (t && t.wave != null ? "<br>" + t.wave.toFixed(1).replace(".", ",") + " m golf" : "") + "</div></div>";
+  });
+  h += "</div>";
+  // Detail van de gekozen dag
+  const d = days[SELDAY] || [], tl = tides(d);
+  h += '<div class="card"><b>' + dayName(SELDAY) + " per uur</b>";
+  h += '<div class="tide">' + (tl.length ? tl.map(x => "<span>" + (x[0] === "HW" ? "Hoogwater " : "Laagwater ") + hh(x[1]) + "</span>").join("") : "<span>Geen getijgegevens</span>") + "</div>";
+  h += '<div class="note" style="margin:6px 0">Stroming en getij komen uit een grof zeemodel (ongeveer 8 km). Gebruik ze als richting, niet als exacte tijd.</div>';
+  h += '<div class="scroll"><table><tr><th>Uur</th><th>Score</th><th>Wind (' + u() + ')</th><th>Vlaag</th><th>Richting</th><th>Golf</th><th>Periode</th><th>Water</th><th>Stroom (' + (S.unit === "kn" ? "kn" : "m/s") + ")</th><th>Temp</th></tr>";
+  const bi = dayInfo(sp, d);
+  d.filter(x => x.hr >= HOURS[0] && x.hr <= HOURS[1]).forEach((x, idx, a) => {
+    const sc = score(sp, x), inBest = bi && x.hr >= bi.from && x.hr < bi.to, prev = a[idx - 1], tr = prev && x.sea != null && prev.sea != null ? (x.sea > prev.sea ? "↑" : "↓") : "";
+    h += '<tr class="' + (inBest ? "best" : "") + '"><td>' + hh(x.hr) + '</td><td><span class="pill" style="background:' + col(sc) + '">' + sc + "</span></td><td>" + fw(x.ws) + "</td><td>" + fw(x.gust) + "</td><td>" + arrow(x.wd) + " " + Math.round(x.wd) + "°</td><td>" +
+      (x.wave != null ? x.wave.toFixed(1).replace(".", ",") + " m" : "–") + "</td><td>" + (x.per != null ? Math.round(x.per) + " s" : "–") + "</td><td>" + (x.sea != null ? x.sea.toFixed(2).replace(".", ",") + " m " + tr : "–") + "</td><td>" +
+      (x.cur != null ? fw(x.cur / 3.6) + " " + arrow(x.curd) : "–") + "</td><td>" + (x.temp != null ? Math.round(x.temp) + "°" : "–") + "</td></tr>";
+  });
+  h += "</table></div><div class=\"note\" style=\"margin-top:6px\">Vette rijen zijn het beste venster van 3 uur. Water ↑ is opkomend, ↓ is aflopend. Pijltje bij stroming wijst waarheen het water stroomt.</div></div>";
+  v.innerHTML = h;
+  v.querySelectorAll(".row").forEach(r => r.onclick = () => { SELDAY = r.dataset.d; draw(); });
+  drawSettings(); drawSync();
+}
+
+// Instellingen per spot
+function drawSettings() {
+  const box = $("settings"); if (box.dataset.sel === S.sel + "|" + S.unit + "|" + S.spots.length && box.children.length) return;
+  box.dataset.sel = S.sel + "|" + S.unit + "|" + S.spots.length;
+  const sp = spot();
+  let h = '<div class="card"><b>' + esc(sp.name) + '</b><div class="grid" style="margin-top:8px">' +
+    '<div><label>Naam</label><input id="f_name" value="' + esc(sp.name) + '"></div>' +
+    '<div><label>Ideale windrichting (graden)</label><input id="f_dir" type="number" inputmode="numeric" min="0" max="360" value="' + (sp.dir ?? "") + '"></div>' +
+    '<div><label>Tweede richting (leeg laten mag)</label><input id="f_dir2" type="number" inputmode="numeric" min="0" max="360" value="' + (sp.dir2 ?? "") + '"></div>' +
+    '<div><label>Minimale wind (' + u() + ')</label><input id="f_min" type="number" step="0.1" inputmode="decimal" value="' + cv(sp.min).toFixed(1) + '"></div>' +
+    '<div><label>Maximale wind (' + u() + ')</label><input id="f_max" type="number" step="0.1" inputmode="decimal" value="' + cv(sp.max).toFixed(1) + '"></div></div>' +
+    '<label style="margin-top:10px">Hoeveel graden naast de ideale richting? Goed, oké, matig, kan niet</label><div class="steps">' +
+    sp.steps.map((x, i) => '<input class="f_step" data-i="' + i + '" type="number" inputmode="numeric" value="' + x + '">').join("") + "</div>" +
+    '<div class="note" style="margin-top:6px">Voorbeeld: ideaal 220 en goed 10 betekent 210 tot 230 graden is goed. Bij het laatste getal of meer is het geen surfdag.</div>' +
+    '<div style="margin-top:10px"><button class="danger" id="delSpot">Spot verwijderen</button></div></div>' +
+    '<div class="card"><b>Spot toevoegen</b><div class="grid" style="margin-top:8px"><div><label>Zoek plaats of strand</label><input id="q" placeholder="bijvoorbeeld Zandvoort"></div><div style="align-self:end"><button id="find" class="primary">Zoeken</button></div></div><div id="found" style="margin-top:8px"></div></div>';
+  box.innerHTML = h;
+  const upd = () => {
+    sp.name = $("f_name").value || sp.name; sp.dir = num($("f_dir").value) ?? sp.dir; sp.dir2 = num($("f_dir2").value);
+    const mn = num($("f_min").value), mx = num($("f_max").value); if (mn != null) sp.min = fromUnit(mn); if (mx != null) sp.max = fromUnit(mx);
+    const st = [...box.querySelectorAll(".f_step")].map(e => num(e.value)); if (st.every(x => x != null)) sp.steps = st.slice().sort((a, b) => a - b);
+    save(); draw();
+  };
+  box.querySelectorAll("input").forEach(e => { if (e.id !== "q") e.onchange = upd; });
+  $("delSpot").onclick = () => { if (S.spots.length < 2) return; if (!confirm("Spot " + sp.name + " verwijderen?")) return; S.spots = S.spots.filter(x => x !== sp); delete DATA[sp.id]; S.sel = S.spots[0].id; box.dataset.sel = ""; save(); draw(); };
+  $("find").onclick = async () => {
+    const q = $("q").value.trim(); if (!q) return; $("found").textContent = "Zoeken…";
+    try {
+      const j = await getJSON("https://geocoding-api.open-meteo.com/v1/search?count=6&language=nl&name=" + encodeURIComponent(q));
+      const f = $("found"); f.innerHTML = "";
+      (j.results || []).forEach(r => { const b = document.createElement("button"); b.style.cssText = "display:block;width:100%;text-align:left;margin-bottom:6px"; b.textContent = r.name + (r.admin1 ? ", " + r.admin1 : "") + " (" + r.country_code + ")";
+        b.onclick = async () => { const id = "s" + Date.now().toString(36); S.spots.push({ id, name: r.name, lat: +r.latitude.toFixed(3), lon: +r.longitude.toFixed(3), dir: 270, dir2: null, steps: [10, 20, 30, 40], min: 10.5, max: 20 }); S.sel = id; box.dataset.sel = ""; save(); await refresh(); };
+        f.appendChild(b); });
+      if (!(j.results || []).length) f.textContent = "Niets gevonden.";
+    } catch (e) { $("found").textContent = "Zoeken mislukt: " + e.message; }
+  };
+}
+
+// Koppeling: instellingen in een publieke gist, zodat de widget ze kan lezen
+function payload() { return { v: 1, updated: new Date().toISOString(), unit: S.unit, spots: S.spots.map(s => ({ id: s.id, name: s.name, lat: s.lat, lon: s.lon, dir: s.dir, dir2: s.dir2, steps: s.steps, min: s.min, max: s.max })) }; }
+async function pushGist() {
+  if (!S.token) return;
+  const body = { files: { "spotwatch.json": { content: JSON.stringify(payload(), null, 1) } } };
+  try {
+    const url = S.gist ? "https://api.github.com/gists/" + S.gist : "https://api.github.com/gists";
+    if (!S.gist) { body.public = true; body.description = "Spotwatch voorkeuren"; }
+    const r = await fetch(url, { method: S.gist ? "PATCH" : "POST", headers: { Authorization: "Bearer " + S.token, Accept: "application/vnd.github+json" }, body: JSON.stringify(body) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.message || r.status);
+    if (!S.gist) { S.gist = j.id; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+    $("syncMsg") && ($("syncMsg").textContent = "Opgeslagen voor de widget om " + new Date().toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" }));
+    drawSync();
+  } catch (e) { $("syncMsg") && ($("syncMsg").textContent = "Opslaan mislukt: " + e.message); }
+}
+function drawSync() {
+  const c = $("sync"), key = S.token + "|" + S.gist; if (c.dataset.k === key && c.children.length) return; c.dataset.k = key;
+  c.innerHTML = '<div class="note">De app bewaart je spots en voorkeuren in een publiek bestand op GitHub. De widget leest dat bestand. Daar staan alleen spotnamen, plaatsen en je voorkeuren in.</div>' +
+    '<label style="margin-top:10px">GitHub-token (alleen recht "Gists", blijft in deze browser)</label><input id="tok" type="password" autocomplete="off" value="' + esc(S.token) + '">' +
+    '<div style="margin-top:8px"><button class="primary" id="tokSave">Opslaan en koppelen</button></div><div class="note" id="syncMsg" style="margin-top:8px"></div>' +
+    (S.gist ? '<div class="note" style="margin-top:8px">Gist-id: <code>' + esc(S.gist) + "</code></div>" : "");
+  $("tokSave").onclick = () => { S.token = $("tok").value.trim(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} pushGist(); };
+}
+
+$("unitSeg").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.unit = b.dataset.u; save(); draw(); };
+$("reload").onclick = refresh;
+S = load(); draw(); refresh();
+</script>
+</body>
+</html>
