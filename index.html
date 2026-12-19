@@ -94,6 +94,7 @@ function load() {
   return JSON.parse(JSON.stringify(DEFAULTS));
 }
 function save() {
+  S.rev = new Date().toISOString();   // wanneer deze instellingen voor het laatst veranderd zijn (voor de koppeling tussen apparaten)
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
   clearTimeout(saveT); saveT = setTimeout(pushGist, 1500);
 }
@@ -226,7 +227,7 @@ function draw() {
   $("tabs").innerHTML = "";
   S.spots.forEach(sp => { const b = document.createElement("button"); b.textContent = sp.name; b.className = sp.id === S.sel ? "on" : ""; b.onclick = () => { S.sel = sp.id; SELDAY = null; save(); draw(); }; $("tabs").appendChild(b); });
   const sp = spot(), arr = DATA[sp.id], v = $("view");
-  if (!arr) { v.innerHTML = '<div class="card">Nog geen gegevens voor deze spot.</div>'; drawSettings(); return; }
+  if (!arr) { v.innerHTML = '<div class="card">Nog geen gegevens voor deze spot.</div>'; drawSettings(); drawSync(); return; }
   SUN = arr.sun || {};
   const days = groupDays(arr), keys = Object.keys(days);
   const infos = keys.map(k => [k, dayInfo(sp, days[k])]).filter(x => x[1]);
@@ -320,7 +321,7 @@ function drawSettings() {
 }
 
 // Koppeling: instellingen in een publieke gist, zodat de widget ze kan lezen
-function payload() { return { v: 1, updated: new Date().toISOString(), unit: S.unit, spots: S.spots.map(s => ({ id: s.id, name: s.name, lat: s.lat, lon: s.lon, dir: s.dir, dir2: s.dir2, steps: s.steps, min: s.min, max: s.max })) }; }
+function payload() { return { v: 1, updated: S.rev || new Date().toISOString(), unit: S.unit, spots: S.spots.map(s => ({ id: s.id, name: s.name, lat: s.lat, lon: s.lon, dir: s.dir, dir2: s.dir2, steps: s.steps, min: s.min, max: s.max })) }; }
 async function pushGist() {
   if (!S.token) return;
   const body = { files: { "spotwatch.json": { content: JSON.stringify(payload(), null, 1) } } };
@@ -334,18 +335,43 @@ async function pushGist() {
     drawSync();
   } catch (e) { $("syncMsg") && ($("syncMsg").textContent = "Opslaan mislukt: " + e.message); }
 }
+// Haalt de voorkeuren uit de gist als die nieuwer zijn dan wat dit apparaat heeft. Zo zie je op je telefoon wat je op je laptop hebt ingesteld.
+async function pullGist() {
+  if (!S.gist) return false;
+  try {
+    const r = await fetch("https://api.github.com/gists/" + encodeURIComponent(S.gist), { headers: { Accept: "application/vnd.github+json" } });
+    const j = await r.json(); if (!r.ok) throw new Error(j.message || r.status);
+    const f = j.files && j.files["spotwatch.json"]; if (!f || f.truncated) throw new Error("spotwatch.json niet gevonden in deze gist");
+    const p = JSON.parse(f.content);
+    if (!p || !Array.isArray(p.spots) || !p.spots.length || typeof p.updated !== "string" || p.updated <= (S.rev || "")) return false;
+    S.spots = p.spots.filter(s => s && s.id && typeof s.lat === "number" && typeof s.lon === "number").map(s => Object.assign({ dir2: null, steps: [10, 20, 30, 40], min: 10.5, max: 20 }, s));
+    if (!S.spots.length) return false;
+    if (p.unit === "ms" || p.unit === "kn") S.unit = p.unit;
+    S.rev = p.updated; if (!S.spots.some(s => s.id === S.sel)) S.sel = S.spots[0].id;
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+    return true;
+  } catch (e) { $("syncMsg") && ($("syncMsg").textContent = "Ophalen mislukt: " + e.message); return false; }
+}
 function drawSync() {
   const c = $("sync"), key = S.token + "|" + S.gist; if (c.dataset.k === key && c.children.length) return; c.dataset.k = key;
-  c.innerHTML = '<div class="note">De app bewaart je spots en voorkeuren in een publiek bestand op GitHub. De widget leest dat bestand. Daar staan alleen spotnamen, plaatsen en je voorkeuren in.</div>' +
+  c.innerHTML = '<div class="note">De app bewaart je spots en voorkeuren in een publiek bestand op GitHub. De widget leest dat bestand. Daar staan alleen spotnamen, plaatsen en je voorkeuren in. Op een tweede apparaat plak je hieronder het gist-id van je eerste apparaat. Dan haalt de app je voorkeuren daaruit. Met ook het token kun je daar ook aanpassen.</div>' +
+    '<label style="margin-top:10px">Gist-id (voor een tweede apparaat)</label><input id="gistIn" autocomplete="off" value="' + esc(S.gist) + '">' +
     '<label style="margin-top:10px">GitHub-token (alleen recht "Gists", blijft in deze browser)</label><input id="tok" type="password" autocomplete="off" value="' + esc(S.token) + '">' +
     '<div style="margin-top:8px"><button class="primary" id="tokSave">Opslaan en koppelen</button></div><div class="note" id="syncMsg" style="margin-top:8px"></div>' +
     (S.gist ? '<div class="note" style="margin-top:8px">Gist-id: <code>' + esc(S.gist) + "</code></div>" : "");
-  $("tokSave").onclick = () => { S.token = $("tok").value.trim(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} pushGist(); };
+  $("tokSave").onclick = async () => {
+    S.token = $("tok").value.trim(); const g = $("gistIn").value.trim(); if (g) S.gist = g;
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+    const got = await pullGist(); if (got) { draw(); refresh(); }
+    if (S.token && !got) pushGist();
+    else if (got) $("syncMsg") && ($("syncMsg").textContent = "Voorkeuren opgehaald uit de gist" + (S.token ? "" : " (alleen lezen: met een token kun je ook aanpassen)"));
+    else if (!S.token) $("syncMsg") && ($("syncMsg").textContent = S.gist ? "Gekoppeld (alleen lezen). Er is niets nieuws in de gist." : "Vul een token of een gist-id in.");
+  };
 }
 
 $("unitSeg").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.unit = b.dataset.u; save(); draw(); };
 $("reload").onclick = refresh;
-S = load(); draw(); refresh();
+S = load(); draw(); pullGist().then(got => { if (got) draw(); refresh(); });
 </script>
 </body>
 </html>
