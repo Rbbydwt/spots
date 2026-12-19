@@ -365,7 +365,7 @@ function drawSync() {
     const got = await pullGist(); if (got) { draw(); refresh(); }
     if (S.token && !got) pushGist();
     else if (got) $("syncMsg") && ($("syncMsg").textContent = "Voorkeuren opgehaald uit de gist" + (S.token ? "" : " (alleen lezen: met een token kun je ook aanpassen)"));
-    else if (!S.token) $("syncMsg") && ($("syncMsg").textContent = S.gist ? "Gekoppeld (alleen lezen). Er is niets nieuws in de gist." : "Vul een token of een gist-id in.");
+    else if (!S.token && !/mislukt/.test(($("syncMsg") || {}).textContent || "")) $("syncMsg") && ($("syncMsg").textContent = S.gist ? "Gekoppeld (alleen lezen). Er is niets nieuws in de gist." : "Vul een token of een gist-id in.");
   };
 }
 
