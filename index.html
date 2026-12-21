@@ -51,6 +51,7 @@ input,select{width:100%;background:var(--field);border:1px solid var(--line);bor
 input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .note{font-size:13px;color:var(--soft)}
+.wk{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}.wk:first-child{border-top:0}.wk .d{width:44px;flex:none}.wk .d b{display:block;font-size:15px}.wk .d span{font-size:12px;color:var(--soft)}.wk .m{flex:1;min-width:0}.wk .t{display:flex;align-items:center;gap:8px;font-weight:650;font-size:16px}.wk .l{font-size:13px;color:var(--soft);margin-top:3px}.wk .o{font-size:12px;color:var(--mute);margin-top:3px}
 .err{background:color-mix(in srgb,var(--bad) 14%,var(--card));border:1px solid color-mix(in srgb,var(--bad) 40%,var(--line));color:var(--ink);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px}
 .tide{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
 .tide span{background:var(--track);border-radius:8px;padding:4px 10px;font-size:13px;font-weight:550}
@@ -69,7 +70,7 @@ code{background:var(--track);padding:1px 6px;border-radius:5px;word-break:break-
 <div id="err"></div>
 <div class="tabs" id="tabs"></div>
 <div id="view"></div>
-<h2>Spots en voorkeuren</h2>
+<h2 id="hSet">Spots en voorkeuren</h2>
 <div id="settings"></div>
 <h2>Koppeling met de widget</h2>
 <div class="card" id="sync"></div>
@@ -225,7 +226,10 @@ function compass(dg) { return ["N", "NO", "O", "ZO", "Z", "ZW", "W", "NW"][Math.
 function draw() {
   $("unitSeg").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.u === S.unit));
   $("tabs").innerHTML = "";
+  { const b = document.createElement("button"); b.textContent = "Week"; b.className = S.sel === "week" ? "on" : ""; b.onclick = () => { S.sel = "week"; save(); draw(); }; $("tabs").appendChild(b); }
   S.spots.forEach(sp => { const b = document.createElement("button"); b.textContent = sp.name; b.className = sp.id === S.sel ? "on" : ""; b.onclick = () => { S.sel = sp.id; SELDAY = null; save(); draw(); }; $("tabs").appendChild(b); });
+  $("hSet").style.display = S.sel === "week" ? "none" : ""; $("settings").style.display = S.sel === "week" ? "none" : "";
+  if (S.sel === "week") { drawWeek(); drawSync(); return; }
   const sp = spot(), arr = DATA[sp.id], v = $("view");
   if (!arr) { v.innerHTML = '<div class="card">Nog geen gegevens voor deze spot.</div>'; drawSettings(); drawSync(); return; }
   SUN = arr.sun || {};
@@ -283,6 +287,43 @@ function draw() {
 }
 
 // Instellingen per spot
+// Tabblad Week: per dag de beste spot, alleen dagen waarop minstens een spot 60 of hoger haalt
+const WEEK_MIN = 60, WEEK_CLOSE = 5;
+function weekRows() {
+  const now = new Date(), today = now.toLocaleDateString("sv-SE"), hrNow = now.getHours(), per = {}, days = new Set();
+  S.spots.forEach((sp, order) => {
+    const arr = DATA[sp.id]; if (!arr) return;
+    SUN = arr.sun || {};
+    const g = groupDays(arr);
+    Object.keys(g).filter(d => d >= today).sort().slice(0, 7).forEach(d => {
+      const hrs = d === today ? g[d].filter(h => h.hr >= hrNow) : g[d], i = dayInfo(sp, hrs);
+      if (!i) return;
+      const wnd = i.hrs.filter(h => h.hr >= i.from && h.hr < i.to), tp = wnd.map(h => h.temp).filter(x => x != null);
+      (per[d] = per[d] || []).push({ sp, order, m: i.m, from: i.from, to: i.to, ws: i.ws, wd: i.wd, temp: tp.length ? tp.reduce((a, b) => a + b, 0) / tp.length : null });
+      days.add(d);
+    });
+  });
+  return [...days].sort().map(d => {
+    const c = per[d].filter(x => x.m >= WEEK_MIN); if (!c.length) return null;
+    const top = Math.max(...c.map(x => x.m)), best = c.filter(x => x.m >= top - WEEK_CLOSE).sort((a, b) => a.order - b.order)[0];
+    return { day: d, best, others: c.filter(x => x !== best).sort((a, b) => b.m - a.m) };
+  }).filter(Boolean);
+}
+function drawWeek() {
+  const v = $("view");
+  if (!S.spots.some(sp => DATA[sp.id])) { v.innerHTML = '<div class="card">Gegevens ophalen…</div>'; return; }
+  const rows = weekRows();
+  let h = '<div class="card"><div class="note" style="margin-bottom:6px">Per dag de beste spot van de komende 7 dagen. Alleen dagen waarop een spot 60 of hoger haalt. Bij bijna gelijke scores (binnen ' + WEEK_CLOSE + ' punten) wint je voorkeursspot. Tik op een dag voor het uurdetail.</div>';
+  if (!rows.length) h += '<div class="sub" style="padding:8px 0">Geen dag met een score van ' + WEEK_MIN + ' of hoger op een van je spots.</div>';
+  rows.forEach(r => {
+    const b = r.best, nm = dayName(r.day).split(" "), win = hh(b.from).slice(0, 2) + "–" + hh(b.to).slice(0, 2) + "u";
+    h += '<div class="wk" data-sp="' + esc(b.sp.id) + '" data-d="' + r.day + '"><div class="d"><b>' + nm[0] + '</b><span>' + nm[1] + '</span></div><div class="m"><div class="t"><span class="pill" style="background:' + col(b.m) + ';color:' + inkOn(b.m) + '">' + b.m + "</span>" + esc(b.sp.name) + '</div><div class="l">' +
+      win + " · " + fw(b.ws) + " " + u() + " uit " + Math.round(b.wd) + "° " + compass(b.wd) + (b.temp != null ? " · " + Math.round(b.temp) + "°" : "") + "</div>" +
+      (r.others.length ? '<div class="o">Ook goed: ' + r.others.map(o => esc(o.sp.name) + " " + o.m).join(", ") + "</div>" : "") + "</div></div>";
+  });
+  v.innerHTML = h + "</div>";
+  v.querySelectorAll(".wk").forEach(el => el.onclick = () => { S.sel = el.dataset.sp; SELDAY = el.dataset.d; save(); draw(); });
+}
 function drawSettings() {
   const box = $("settings"); if (box.dataset.sel === S.sel + "|" + S.unit + "|" + S.spots.length && box.children.length) return;
   box.dataset.sel = S.sel + "|" + S.unit + "|" + S.spots.length;
@@ -347,7 +388,7 @@ async function pullGist() {
     S.spots = p.spots.filter(s => s && s.id && typeof s.lat === "number" && typeof s.lon === "number").map(s => Object.assign({ dir2: null, steps: [10, 20, 30, 40], min: 10.5, max: 20 }, s));
     if (!S.spots.length) return false;
     if (p.unit === "ms" || p.unit === "kn") S.unit = p.unit;
-    S.rev = p.updated; if (!S.spots.some(s => s.id === S.sel)) S.sel = S.spots[0].id;
+    S.rev = p.updated; if (S.sel !== "week" && !S.spots.some(s => s.id === S.sel)) S.sel = S.spots[0].id;
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
     return true;
   } catch (e) { $("syncMsg") && ($("syncMsg").textContent = "Ophalen mislukt: " + e.message); return false; }
