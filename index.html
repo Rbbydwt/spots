@@ -52,6 +52,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outli
 .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .note{font-size:13px;color:var(--soft)}
 .wk{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}.wk:first-child{border-top:0}.wk .d{width:44px;flex:none}.wk .d b{display:block;font-size:15px}.wk .d span{font-size:12px;color:var(--soft)}.wk .m{flex:1;min-width:0}.wk .t{display:flex;align-items:center;gap:8px;font-weight:650;font-size:16px}.wk .l{font-size:13px;color:var(--soft);margin-top:3px}.wk .o{font-size:12px;color:var(--mute);margin-top:3px}
+.scale{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 2px}.scale span{border-radius:7px;padding:3px 7px;font-weight:650;font-size:13px;text-align:center;min-width:42px}.scale small{display:block;font-size:10px;font-weight:600;opacity:.75}
 .err{background:color-mix(in srgb,var(--bad) 14%,var(--card));border:1px solid color-mix(in srgb,var(--bad) 40%,var(--line));color:var(--ink);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px}
 .tide{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
 .tide span{background:var(--track);border-radius:8px;padding:4px 10px;font-size:13px;font-weight:550}
@@ -72,6 +73,8 @@ code{background:var(--track);padding:1px 6px;border-radius:5px;word-break:break-
 <div id="view"></div>
 <h2 id="hSet">Spots en voorkeuren</h2>
 <div id="settings"></div>
+<h2 id="hRules">Score en kleuren (alle spots)</h2>
+<div id="rules"></div>
 <h2>Koppeling met de widget</h2>
 <div class="card" id="sync"></div>
 </main>
@@ -82,17 +85,27 @@ const DAYS = ["zo", "ma", "di", "wo", "do", "vr", "za"];
 const DEFAULTS = {
   unit: "ms", sel: "wijk", gist: "", token: "",
   spots: [
-    { id: "wijk", name: "Wijk aan Zee", lat: 52.494, lon: 4.597, dir: 220, dir2: 340, steps: [10, 20, 30, 40], min: 10.5, max: 20 },
-    { id: "sche", name: "Scheveningen", lat: 52.108, lon: 4.272, dir: 235, dir2: null, steps: [10, 20, 30, 40], min: 10.5, max: 20 },
-    { id: "oud", name: "Ouddorp", lat: 51.77, lon: 3.85, dir: 240, dir2: null, steps: [10, 20, 30, 40], min: 10.5, max: 20 },
-    { id: "hoek", name: "Hoek van Holland", lat: 51.98, lon: 4.1, dir: 260, dir2: null, steps: [10, 20, 30, 40], min: 10.5, max: 20 }
+    { id: "wijk", name: "Wijk aan Zee", lat: 52.494, lon: 4.597, dir: 220, dir2: 340, w: 10 },
+    { id: "sche", name: "Scheveningen", lat: 52.108, lon: 4.272, dir: 235, dir2: null, w: 10 },
+    { id: "oud", name: "Ouddorp", lat: 51.77, lon: 3.85, dir: 240, dir2: null, w: 10 },
+    { id: "hoek", name: "Hoek van Holland", lat: 51.98, lon: 4.1, dir: 260, dir2: null, w: 10 }
   ]
 };
 let S, DATA = {}, SELDAY = null, saveT = null;
 
+// Oude opgeslagen instellingen (met min, max en vier trappen) worden omgezet naar de nieuwe: een goed bereik per spot en een regelset voor alle spots.
+function migrate(st) {
+  st.rules = cleanRules(st.rules);
+  st.spots.forEach(sp => {
+    const w = typeof sp.w === "number" ? sp.w : sp.steps && sp.steps[0];
+    sp.w = typeof w === "number" && w >= 3 && w <= 25 ? w : 10; if (typeof sp.dir2 !== "number") sp.dir2 = null;
+    delete sp.steps; delete sp.min; delete sp.max;
+  });
+  return st;
+}
 function load() {
-  try { const r = JSON.parse(localStorage.getItem(KEY)); if (r && r.spots) return Object.assign({}, DEFAULTS, r); } catch (e) {}
-  return JSON.parse(JSON.stringify(DEFAULTS));
+  try { const r = JSON.parse(localStorage.getItem(KEY)); if (r && r.spots) return migrate(Object.assign({}, DEFAULTS, r)); } catch (e) {}
+  return migrate(JSON.parse(JSON.stringify(DEFAULTS)));
 }
 function save() {
   S.rev = new Date().toISOString();   // wanneer deze instellingen voor het laatst veranderd zijn (voor de koppeling tussen apparaten)
@@ -108,37 +121,47 @@ const fw = ms => ms == null ? "–" : cv(ms).toFixed(S.unit === "kn" ? 0 : 1).re
 const fromUnit = v => S.unit === "kn" ? v / MS2KN : v;
 const spot = () => S.spots.find(s => s.id === S.sel) || S.spots[0];
 
-// Score: windkracht x windrichting. Richting volgt jouw trappen: 0-10 graden eraf goed, 20 oke, 30 matig, 40 kan niet.
-function offDeg(sp, wd) {
-  const ds = [sp.dir, sp.dir2].filter(x => x != null);
-  if (!ds.length) return 0;
-  return Math.min(...ds.map(d => { const x = Math.abs(((wd - d) % 360 + 540) % 360 - 180); return x; }));
-}
-function dirFactor(sp, off) {
-  const st = sp.steps, pts = [[0, 1], [st[0], 0.9], [st[1], 0.65], [st[2], 0.35], [st[3], 0]];
-  if (off >= st[3]) return 0;
-  for (let i = 1; i < pts.length; i++) if (off <= pts[i][0]) {
-    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
-    return x1 === x0 ? y1 : y0 + (y1 - y0) * (off - x0) / (x1 - x0);
-  }
-  return 0;
-}
-function dirLabel(sp, off) {
-  const st = sp.steps;
-  return off <= 4 ? ["Perfect", col(100)] : off <= st[0] ? ["Goed", col(85)] : off <= st[1] ? ["Oké", col(60)] : off <= st[2] ? ["Matig", col(35)] : ["Kan niet", col(0)];
-}
-function windFactor(sp, ws) { return ws < sp.min ? Math.pow(ws / sp.min, 1.5) : ws > sp.max ? 0.3 : 1; }
-function score(sp, h) { return Math.round(100 * windFactor(sp, h.ws) * dirFactor(sp, offDeg(sp, h.wd))); }
+// <<SCORE-KERN (dit blok staat letterlijk ook in de app en in de widget)
+const HR = 3600000, DEF = { orange: 10, green: 11, top: 14, perfFrom: 14.5, perfTo: 16, near: 5, margin: 15, hours: 2, alert: 40, week: 60, close: 5 }, RULE_KEYS = Object.keys(DEF);
+const cleanRules = r => {   // maakt van losse instellingen een geldige set: binnen grenzen, windgrenzen oplopend
+  const n = (k, lo, hi, step) => { const v = r && typeof r[k] === "number" && isFinite(r[k]) ? r[k] : DEF[k]; return +(Math.round(Math.min(hi, Math.max(lo, v)) / step) * step).toFixed(2); }, o = {};
+  o.orange = n("orange", 3, 30, 0.01); o.green = Math.max(n("green", 3, 35, 0.01), +(o.orange + 0.1).toFixed(2)); o.top = Math.max(n("top", 3, 40, 0.01), +(o.green + 0.1).toFixed(2));
+  o.perfFrom = Math.max(n("perfFrom", 3, 45, 0.01), +(o.top + 0.1).toFixed(2)); o.perfTo = Math.max(n("perfTo", 3, 50, 0.01), o.perfFrom);
+  o.near = n("near", 0, 30, 1); o.margin = n("margin", 0, 45, 1); o.hours = n("hours", 1, 6, 1); o.alert = n("alert", 1, 100, 1); o.week = Math.max(n("week", 1, 100, 1), o.alert); o.close = n("close", 0, 30, 1);
+  return o;
+};
+const turn = (a, b) => Math.abs((((a - b) % 360) + 540) % 360 - 180);
+const goodOf = (dirs, w) => dirs.map(d => [(d - w + 360) % 360, (d + w) % 360, d % 360]);   // [van, tot, beste] per richting
+const offG = (good, wd) => Math.min(...good.map(([a, b]) => ((wd - a + 360) % 360 <= (b - a + 360) % 360 ? 0 : Math.min(turn(wd, a), turn(wd, b)))));   // graden buiten de goede hoek
+const nearG = (good, wd) => Math.min(...good.map(g => turn(wd, g[2])));   // graden van de beste richting
+// Score per uur (0-100): oranje vanaf = 40, groen vanaf = 60, felgroen vanaf = 85, perfect = 100. Harder dan perfect zakt langzaam, maar blijft felgroen.
+const force = (R, ws) => (ws < R.orange ? 39 * Math.max(0, ws) / R.orange : ws < R.green ? 40 + 20 * (ws - R.orange) / (R.green - R.orange) : ws < R.top ? 60 + 25 * (ws - R.green) / (R.top - R.green) : ws < R.perfFrom ? 85 + 15 * (ws - R.top) / (R.perfFrom - R.top) : ws <= R.perfTo ? 100 : Math.max(85, 100 - 3 * (ws - R.perfTo)));
+const lower = s => (s >= 85 ? 60 + (s - 85) * 24 / 15 : s >= 60 ? 40 + (s - 60) * 19 / 25 : s >= 40 ? (s - 40) * 39 / 20 : s / 2);   // een kleur lager
+// Richting: dichtbij de beste = volle score, verder in de hoek = hooguit Goed, net ernaast (tot margin graden) = een kleur lager, verder = rood.
+const sc = (R, good, ws, wd) => { const f = force(R, ws), o = offG(good, wd); return Math.round(o === 0 ? (nearG(good, wd) <= R.near ? f : Math.min(f, 84)) : o <= R.margin ? lower(f) : Math.min(20, f / 5)); };
+const mean = (run, f) => run.reduce((s, h) => s + f(h), 0) / run.length;
+const circ = run => { const rad = Math.PI / 180; return (Math.atan2(mean(run, h => Math.sin(h.wd * rad)), mean(run, h => Math.cos(h.wd * rad))) / rad + 360) % 360; };
+// Het beste venster van R.hours uur achter elkaar (hoogste gemiddelde score, bij gelijk de meeste wind). Geen venster: null.
+const bestWindow = (R, good, hours) => { let top = null; const n = R.hours;
+  for (let i = 0; i + n <= hours.length; i++) { const w = hours.slice(i, i + n); if (w[n - 1].t - w[0].t !== (n - 1) * HR) continue; const m = mean(w, h => sc(R, good, h.ws, h.wd));
+    if (!top || m > top.m + 0.01 || (Math.abs(m - top.m) <= 0.01 && mean(w, h => h.ws) > mean(top.w, h => h.ws))) top = { w, m }; }
+  return top; };
+// De beste spot van een dag: wie binnen R.close punten van de hoogste score zit, daarvan wint de spot die bovenaan jouw lijst staat (rank).
+const choose = (R, pool) => { const top = Math.max(...pool.map(x => x.m)); return pool.filter(x => x.m >= top - R.close).sort((a, b) => a.rank - b.rank)[0]; };
+// Uit welke spots kies je? Eerst die vanaf de weekdrempel, anders die vanaf de surfdrempel, anders alle.
+const pick = (R, all) => { const wk = all.filter(x => x.m >= R.week), go = all.filter(x => x.m >= R.alert); return choose(R, wk.length ? wk : go.length ? go : all); };
+const BANDS = [[85, "Top", "#8CF04B", "#A6F56E"], [60, "Goed", "#3FD06A", "#7DE89E"], [40, "Krap", "#FFA43A", "#FFC685"], [0, "Te weinig", "#FF6B5E", "#FFB0A8"]];   // vanaf score, woord, kleur, kleur voor tekst
+const band = m => BANDS.find(b => m >= b[0]), col = m => band(m)[2];
+const verdictOf = (R, m, ws) => (m < 40 && ws >= R.orange ? "Foute hoek" : band(m)[1]);
+// SCORE-KERN>>
+// Score van een uur voor een spot, met jouw regels. De rekenregels zijn dezelfde als in de widget.
+const goodSp = sp => goodOf([sp.dir, ...(sp.dir2 != null ? [sp.dir2] : [])], sp.w);
+function score(sp, h) { return sc(S.rules, goodSp(sp), h.ws, h.wd); }
 const DARKQ = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : { matches: false };
 if (DARKQ.addEventListener) DARKQ.addEventListener("change", () => { try { draw(); } catch (e) {} });
-const STOPS_L = [[172, 88, 74], [190, 134, 30], [28, 128, 86]], STOPS_D = [[206, 120, 106], [224, 176, 82], [86, 190, 142]];
-function rgb(m) {
-  const st = DARKQ.matches ? STOPS_D : STOPS_L, t = Math.max(0, Math.min(100, m)) / 50, i = t >= 1 ? 1 : 0, f = t - i;
-  return st[i].map((a, k) => Math.round(a + (st[i + 1][k] - a) * f));
-}
-function col(m) { return "rgb(" + rgb(m).join(",") + ")"; }
-function inkOn(m) { const c = rgb(m), l = (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255; return l > 0.6 ? "#14181E" : "#fff"; }
-function verdict(m) { return m >= 75 ? "Surfdag" : m >= 45 ? "Misschien" : "Geen surfdag"; }
+// Tekstkleur op een gekleurd vlak: de vier kleuren van de widget zijn licht, dus donkere tekst.
+function inkOn(m) { return "#14181E"; }
+function verdict(m, ws) { return verdictOf(S.rules, m, ws); }
 
 // Data ophalen: wind van KNMI HARMONIE, golven/stroming/getij van Open-Meteo Marine
 async function getJSON(url) {
@@ -149,7 +172,7 @@ async function getJSON(url) {
 async function fetchSpot(sp) {
   const tz = "&timezone=Europe%2FAmsterdam", ll = "latitude=" + sp.lat + "&longitude=" + sp.lon;
   const [w, m] = await Promise.all([
-    getJSON("https://api.open-meteo.com/v1/forecast?" + ll + "&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m&models=knmi_seamless&daily=sunrise,sunset&wind_speed_unit=ms&cell_selection=sea&forecast_days=7" + tz),
+    getJSON("https://api.open-meteo.com/v1/forecast?" + ll + "&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m&models=knmi_seamless&daily=sunrise,sunset&wind_speed_unit=ms&cell_selection=sea&forecast_days=8" + tz),
     getJSON("https://marine-api.open-meteo.com/v1/marine?" + ll + "&hourly=wave_height,wave_period,wave_direction,ocean_current_velocity,ocean_current_direction,sea_level_height_msl&forecast_days=7" + tz).catch(() => null)
   ]);
   const H = w.hourly, M = m && m.hourly, out = [];
@@ -174,7 +197,7 @@ async function refresh() {
   draw();
 }
 
-// Beste venster van 3 uur per dag
+// Beste venster per dag (R.hours uur achter elkaar), op dezelfde manier berekend als in de widget
 let SUN = {};
 const dec = t => +t.slice(11, 13) + +t.slice(14, 16) / 60;
 // Eerste licht is zonsopkomst min 40 min, laatste licht is zonsondergang plus 40 min
@@ -196,14 +219,10 @@ function blocks(sp, hrs) {
 function dayInfo(sp, hrs) {
   if (!hrs.length) return null;
   const [f, l] = rng(hrs[0].day), win = hrs.filter(h => h.hr >= f && h.hr <= l);
-  let best = null;
-  for (let i = 0; i + 3 <= win.length; i++) {
-    const w = win.slice(i, i + 3), m = w.reduce((a, h) => a + score(sp, h), 0) / 3;
-    if (!best || m > best.m) best = { w, m };
-  }
-  if (!best) return null;
-  const ws = best.w.reduce((a, h) => a + h.ws, 0) / 3;
-  return { m: Math.round(best.m), from: best.w[0].hr, to: best.w[2].hr + 1, ws, wd: best.w[1].wd, hrs: win };
+  const b = bestWindow(S.rules, goodSp(sp), win.map(h => ({ t: Date.parse(h.t + "Z"), ws: h.ws, wd: h.wd, hr: h.hr })));
+  if (!b) return null;
+  const w = b.w;
+  return { m: Math.round(b.m), from: w[0].hr, to: w[w.length - 1].hr + 1, ws: mean(w, h => h.ws), wd: circ(w), hrs: win };
 }
 function groupDays(arr) { const g = {}; arr.forEach(h => (g[h.day] = g[h.day] || []).push(h)); return g; }
 function dayName(d) { return DAYS[new Date(d + "T12:00:00").getDay()] + " " + d.slice(8); }
@@ -229,9 +248,9 @@ function draw() {
   { const b = document.createElement("button"); b.textContent = "Week"; b.className = S.sel === "week" ? "on" : ""; b.onclick = () => { S.sel = "week"; save(); draw(); }; $("tabs").appendChild(b); }
   S.spots.forEach(sp => { const b = document.createElement("button"); b.textContent = sp.name; b.className = sp.id === S.sel ? "on" : ""; b.onclick = () => { S.sel = sp.id; SELDAY = null; save(); draw(); }; $("tabs").appendChild(b); });
   $("hSet").style.display = S.sel === "week" ? "none" : ""; $("settings").style.display = S.sel === "week" ? "none" : "";
-  if (S.sel === "week") { drawWeek(); drawSync(); return; }
+  if (S.sel === "week") { drawWeek(); drawRules(); drawSync(); return; }
   const sp = spot(), arr = DATA[sp.id], v = $("view");
-  if (!arr) { v.innerHTML = '<div class="card">Nog geen gegevens voor deze spot.</div>'; drawSettings(); drawSync(); return; }
+  if (!arr) { v.innerHTML = '<div class="card">Nog geen gegevens voor deze spot.</div>'; drawSettings(); drawRules(); drawSync(); return; }
   SUN = arr.sun || {};
   const days = groupDays(arr), keys = Object.keys(days);
   const infos = keys.map(k => [k, dayInfo(sp, days[k])]).filter(x => x[1]);
@@ -243,12 +262,12 @@ function draw() {
   let h = "";
   if (top) {
     const [tk, ti] = top, nm = dayName(tk).split(" "), win = hh(ti.from).slice(0, 2) + "–" + hh(ti.to).slice(0, 2) + "u";
-    h += '<div class="card hero"><div><div class="k">Beste kans · ' + esc(sp.name) + '</div><div class="big"><i style="background:' + col(ti.m) + '"></i>' + verdict(ti.m) + '</div><div class="sub">' + nm[0] + " " + nm[1] + " · " + win + " · " + fw(ti.ws) + " " + u() + '</div></div><div class="num">' + ti.m + '<small>score</small></div></div>';
+    h += '<div class="card hero"><div><div class="k">Beste kans · ' + esc(sp.name) + '</div><div class="big"><i style="background:' + col(ti.m) + '"></i>' + verdict(ti.m, ti.ws) + '</div><div class="sub">' + nm[0] + " " + nm[1] + " · " + win + " · " + fw(ti.ws) + " " + u() + '</div></div><div class="num">' + ti.m + '<small>score</small></div></div>';
   }
-  h += '<div class="card"><div class="note" style="margin-bottom:8px">Per uur tussen eerste en laatste licht: vaan met graden, score, windstaaf en ' + (S.unit === "kn" ? "knopen" : "m/s") + '. Kader is het beste venster van 3 uur, de stippellijn het getij. Tik op een dag voor het uurdetail.</div>';
+  h += '<div class="card"><div class="note" style="margin-bottom:8px">Per uur tussen eerste en laatste licht: vaan met graden, score, windstaaf en ' + (S.unit === "kn" ? "knopen" : "m/s") + '. Kader is het beste venster van ' + S.rules.hours + ' uur, de stippellijn het getij. Tik op een dag voor het uurdetail.</div>';
   h += '<svg viewBox="0 0 360 ' + (infos.length * RH + 6) + '" style="display:block;width:100%;height:auto" role="img" aria-label="Dagbanen met uurblokken, vaan, score en wind">';
   infos.forEach(([k, i], r) => {
-    const y = 4 + r * RH, bl = blocks(sp, days[k]), n = bl.length, tot = bl.reduce((u, b) => u + b.n, 0), bw = RW / tot, g = i.m >= 45;
+    const y = 4 + r * RH, bl = blocks(sp, days[k]), n = bl.length, tot = bl.reduce((u, b) => u + b.n, 0), bw = RW / tot, g = i.m >= S.rules.alert;
     if (k === SELDAY) h += '<rect x="0" y="' + (y - 2) + '" width="360" height="' + (RH - 2) + '" rx="10" fill="var(--surface-0)"/>';
     if (r) h += '<line x1="0" x2="360" y1="' + (y - 3) + '" y2="' + (y - 3) + '" stroke="var(--border)"/>';
     h += tt(15, y + 50, dayName(k).split(" ")[0], { fs: 13, w: 1, c: "var(--text-primary)" }) + tt(15, y + 64, dayName(k).split(" ")[1], { fs: 11 });
@@ -261,7 +280,7 @@ function draw() {
       cx += w;
     });
     if (tp) h += '<path d="' + tp + '" fill="none" stroke="var(--tide)" stroke-width="1.5" stroke-dasharray="3 3" opacity=".9"/>';
-    if (g) { const bi0 = bl.findIndex(b => b.hr + b.n > i.from), px = X0 + bl.slice(0, Math.max(0, bi0)).reduce((u, b) => u + b.n, 0) * bw; h += '<rect x="' + (px - 2) + '" y="' + (y + 1) + '" width="' + (3 * bw + 1) + '" height="92" rx="5" fill="none" stroke="var(--text-primary)" stroke-width="1.6"/>'; }
+    if (g) { const bi0 = bl.findIndex(b => b.hr + b.n > i.from), px = X0 + bl.slice(0, Math.max(0, bi0)).reduce((u, b) => u + b.n, 0) * bw; h += '<rect x="' + (px - 2) + '" y="' + (y + 1) + '" width="' + (S.rules.hours * bw + 1) + '" height="92" rx="5" fill="none" stroke="var(--text-primary)" stroke-width="1.6"/>'; }
     h += tt(X0 + RW + 10, y + 46, g ? hh(i.from).slice(0, 2) + "–" + hh(i.to).slice(0, 2) + "u" : "–", { a: "start", fs: 15, w: 1, c: "var(--text-primary)" });
     h += g ? tt(X0 + RW + 10, y + 63, fw(i.ws) + " " + u(), { a: "start", fs: 12 }) + tt(X0 + RW + 10, y + 79, "score " + i.m, { a: "start", fs: 12, c: "var(--soft)", w: 1 }) : tt(X0 + RW + 10, y + 63, "geen venster", { a: "start", fs: 12 });
     h += '<rect class="hit" data-d="' + k + '" x="0" y="' + (y - 2) + '" width="360" height="' + (RH - 2) + '" fill="transparent" style="cursor:pointer"/>';
@@ -275,46 +294,42 @@ function draw() {
   h += '<div class="scroll"><table><tr><th>Uur</th><th>Score</th><th>Wind (' + u() + ')</th><th>Vlaag</th><th>Richting</th><th>Golf</th><th>Periode</th><th>Water</th><th>Stroom (' + (S.unit === "kn" ? "kn" : "m/s") + ")</th><th>Temp</th></tr>";
   const bi = dayInfo(sp, d);
   d.filter(x => x.hr >= rng(SELDAY)[0] && x.hr <= rng(SELDAY)[1]).forEach((x, idx, a) => {
-    const sc = score(sp, x), inBest = bi && x.hr >= bi.from && x.hr < bi.to, prev = a[idx - 1], tr = prev && x.sea != null && prev.sea != null ? (x.sea > prev.sea ? "↑" : "↓") : "";
-    h += '<tr class="' + (inBest ? "best" : "") + '"><td>' + hh(x.hr) + '</td><td><span class="pill" style="background:' + col(sc) + ';color:' + inkOn(sc) + '">' + sc + "</span></td><td>" + fw(x.ws) + "</td><td>" + fw(x.gust) + "</td><td>" + arrow(x.wd) + " " + Math.round(x.wd) + "°</td><td>" +
+    const s0 = score(sp, x), inBest = bi && x.hr >= bi.from && x.hr < bi.to, prev = a[idx - 1], tr = prev && x.sea != null && prev.sea != null ? (x.sea > prev.sea ? "↑" : "↓") : "";
+    h += '<tr class="' + (inBest ? "best" : "") + '"><td>' + hh(x.hr) + '</td><td><span class="pill" style="background:' + col(s0) + ';color:' + inkOn(s0) + '">' + s0 + "</span></td><td>" + fw(x.ws) + "</td><td>" + fw(x.gust) + "</td><td>" + arrow(x.wd) + " " + Math.round(x.wd) + "°</td><td>" +
       (x.wave != null ? x.wave.toFixed(1).replace(".", ",") + " m" : "–") + "</td><td>" + (x.per != null ? Math.round(x.per) + " s" : "–") + "</td><td>" + (x.sea != null ? x.sea.toFixed(2).replace(".", ",") + " m " + tr : "–") + "</td><td>" +
       (x.cur != null ? fw(x.cur / 3.6) + " " + arrow(x.curd) : "–") + "</td><td>" + (x.temp != null ? Math.round(x.temp) + "°" : "–") + "</td></tr>";
   });
-  h += "</table></div><div class=\"note\" style=\"margin-top:6px\">Vette rijen zijn het beste venster van 3 uur. Water ↑ is opkomend, ↓ is aflopend. Pijltje bij stroming wijst waarheen het water stroomt.</div></div>";
+  h += "</table></div><div class=\"note\" style=\"margin-top:6px\">Vette rijen zijn het beste venster van " + S.rules.hours + " uur. Water ↑ is opkomend, ↓ is aflopend. Pijltje bij stroming wijst waarheen het water stroomt.</div></div>";
   v.innerHTML = h;
   v.querySelectorAll(".hit").forEach(r => r.onclick = () => { SELDAY = r.dataset.d; draw(); });
-  drawSettings(); drawSync();
+  drawSettings(); drawRules(); drawSync();
 }
 
-// Instellingen per spot
-// Tabblad Week: per dag de beste spot, alleen dagen waarop minstens een spot 60 of hoger haalt
-const WEEK_MIN = 60, WEEK_CLOSE = 5;
+// Tabblad Week: per dag de beste spot, alleen dagen waarop minstens een spot de weekdrempel haalt (standaard 60)
 function weekRows() {
-  const now = new Date(), today = now.toLocaleDateString("sv-SE"), hrNow = now.getHours(), per = {}, days = new Set();
+  const R = S.rules, now = new Date(), today = now.toLocaleDateString("sv-SE"), hrNow = now.getHours(), per = {};
   S.spots.forEach((sp, order) => {
     const arr = DATA[sp.id]; if (!arr) return;
     SUN = arr.sun || {};
     const g = groupDays(arr);
-    Object.keys(g).filter(d => d >= today).sort().slice(0, 7).forEach(d => {
+    Object.keys(g).filter(d => d >= today).forEach(d => {
       const hrs = d === today ? g[d].filter(h => h.hr >= hrNow) : g[d], i = dayInfo(sp, hrs);
       if (!i) return;
       const wnd = i.hrs.filter(h => h.hr >= i.from && h.hr < i.to), tp = wnd.map(h => h.temp).filter(x => x != null);
-      (per[d] = per[d] || []).push({ sp, order, m: i.m, from: i.from, to: i.to, ws: i.ws, wd: i.wd, temp: tp.length ? tp.reduce((a, b) => a + b, 0) / tp.length : null });
-      days.add(d);
+      (per[d] = per[d] || []).push({ sp, rank: order, m: i.m, from: i.from, to: i.to, ws: i.ws, wd: i.wd, temp: tp.length ? tp.reduce((a, b) => a + b, 0) / tp.length : null });
     });
   });
-  return [...days].sort().map(d => {
-    const c = per[d].filter(x => x.m >= WEEK_MIN); if (!c.length) return null;
-    const top = Math.max(...c.map(x => x.m)), best = c.filter(x => x.m >= top - WEEK_CLOSE).sort((a, b) => a.order - b.order)[0];
-    return { day: d, best, others: c.filter(x => x !== best).sort((a, b) => b.m - a.m) };
+  return Object.keys(per).sort().slice(0, 7).map(d => {
+    const best = pick(R, per[d]); if (best.m < R.week) return null;
+    return { day: d, best, others: per[d].filter(x => x !== best && x.m >= R.week).sort((a, b) => b.m - a.m) };
   }).filter(Boolean);
 }
 function drawWeek() {
-  const v = $("view");
+  const v = $("view"), R = S.rules;
   if (!S.spots.some(sp => DATA[sp.id])) { v.innerHTML = '<div class="card">Gegevens ophalen…</div>'; return; }
   const rows = weekRows();
-  let h = '<div class="card"><div class="note" style="margin-bottom:6px">Per dag de beste spot van de komende 7 dagen. Alleen dagen waarop een spot 60 of hoger haalt. Bij bijna gelijke scores (binnen ' + WEEK_CLOSE + ' punten) wint je voorkeursspot. Tik op een dag voor het uurdetail.</div>';
-  if (!rows.length) h += '<div class="sub" style="padding:8px 0">Geen dag met een score van ' + WEEK_MIN + ' of hoger op een van je spots.</div>';
+  let h = '<div class="card"><div class="note" style="margin-bottom:6px">Per dag de beste spot van de komende 7 dagen. Alleen dagen waarop een spot ' + R.week + ' of hoger haalt. Bij bijna gelijke scores (binnen ' + R.close + ' punten) wint je voorkeursspot. Tik op een dag voor het uurdetail.</div>';
+  if (!rows.length) h += '<div class="sub" style="padding:8px 0">Geen dag met een score van ' + R.week + ' of hoger op een van je spots.</div>';
   rows.forEach(r => {
     const b = r.best, nm = dayName(r.day).split(" "), win = hh(b.from).slice(0, 2) + "–" + hh(b.to).slice(0, 2) + "u";
     h += '<div class="wk" data-sp="' + esc(b.sp.id) + '" data-d="' + r.day + '"><div class="d"><b>' + nm[0] + '</b><span>' + nm[1] + '</span></div><div class="m"><div class="t"><span class="pill" style="background:' + col(b.m) + ';color:' + inkOn(b.m) + '">' + b.m + "</span>" + esc(b.sp.name) + '</div><div class="l">' +
@@ -325,26 +340,22 @@ function drawWeek() {
   v.querySelectorAll(".wk").forEach(el => el.onclick = () => { S.sel = el.dataset.sp; SELDAY = el.dataset.d; save(); draw(); });
 }
 function drawSettings() {
-  const box = $("settings"); if (box.dataset.sel === S.sel + "|" + S.unit + "|" + S.spots.length && box.children.length) return;
-  box.dataset.sel = S.sel + "|" + S.unit + "|" + S.spots.length;
+  const box = $("settings"), key = S.sel + "|" + S.unit + "|" + S.spots.length + "|" + S.rules.near; if (box.dataset.sel === key && box.children.length) return;
+  box.dataset.sel = key;
   const sp = spot();
   let h = '<div class="card"><b>' + esc(sp.name) + '</b><div class="grid" style="margin-top:8px">' +
     '<div><label>Naam</label><input id="f_name" value="' + esc(sp.name) + '"></div>' +
     '<div><label>Ideale windrichting (graden)</label><input id="f_dir" type="number" inputmode="numeric" min="0" max="360" value="' + (sp.dir ?? "") + '"></div>' +
     '<div><label>Tweede richting (leeg laten mag)</label><input id="f_dir2" type="number" inputmode="numeric" min="0" max="360" value="' + (sp.dir2 ?? "") + '"></div>' +
-    '<div><label>Minimale wind (' + u() + ')</label><input id="f_min" type="number" step="0.1" inputmode="decimal" value="' + cv(sp.min).toFixed(1) + '"></div>' +
-    '<div><label>Maximale wind (' + u() + ')</label><input id="f_max" type="number" step="0.1" inputmode="decimal" value="' + cv(sp.max).toFixed(1) + '"></div></div>' +
-    '<label style="margin-top:10px">Hoeveel graden naast de ideale richting? Goed, oké, matig, kan niet</label><div class="steps">' +
-    sp.steps.map((x, i) => '<input class="f_step" data-i="' + i + '" type="number" inputmode="numeric" value="' + x + '">').join("") + "</div>" +
-    '<div class="note" style="margin-top:6px">Voorbeeld: ideaal 220 en goed 10 betekent 210 tot 230 graden is goed. Bij het laatste getal of meer is het geen surfdag.</div>' +
+    '<div><label>Goed bereik (± graden)</label><input id="f_w" type="number" inputmode="numeric" min="3" max="25" value="' + sp.w + '"></div></div>' +
+    '<div class="note" style="margin-top:8px">Voorbeeld: ideaal 220 en goed bereik 10 betekent dat 210 tot 230 graden goed is. Binnen ' + S.rules.near + ' graden van de ideale richting krijg je de volle score, daarbuiten in het bereik hooguit Goed. De rest van de score stel je onder Score en kleuren in.</div>' +
     '<div style="margin-top:10px"><button class="danger" id="delSpot">Spot verwijderen</button></div></div>' +
     '<div class="card"><b>Spot toevoegen</b><div class="grid" style="margin-top:8px"><div><label>Zoek plaats of strand</label><input id="q" placeholder="bijvoorbeeld Zandvoort"></div><div style="align-self:end"><button id="find" class="primary">Zoeken</button></div></div><div id="found" style="margin-top:8px"></div></div>';
   box.innerHTML = h;
   const upd = () => {
     sp.name = $("f_name").value || sp.name; sp.dir = num($("f_dir").value) ?? sp.dir; sp.dir2 = num($("f_dir2").value);
-    const mn = num($("f_min").value), mx = num($("f_max").value); if (mn != null) sp.min = fromUnit(mn); if (mx != null) sp.max = fromUnit(mx);
-    const st = [...box.querySelectorAll(".f_step")].map(e => num(e.value)); if (st.every(x => x != null)) sp.steps = st.slice().sort((a, b) => a - b);
-    save(); draw();
+    const w = num($("f_w").value); if (w != null) sp.w = Math.min(25, Math.max(3, Math.round(w)));
+    box.dataset.sel = ""; save(); draw();
   };
   box.querySelectorAll("input").forEach(e => { if (e.id !== "q") e.onchange = upd; });
   $("delSpot").onclick = () => { if (S.spots.length < 2) return; if (!confirm("Spot " + sp.name + " verwijderen?")) return; S.spots = S.spots.filter(x => x !== sp); delete DATA[sp.id]; S.sel = S.spots[0].id; box.dataset.sel = ""; save(); draw(); };
@@ -354,15 +365,37 @@ function drawSettings() {
       const j = await getJSON("https://geocoding-api.open-meteo.com/v1/search?count=6&language=nl&name=" + encodeURIComponent(q));
       const f = $("found"); f.innerHTML = "";
       (j.results || []).forEach(r => { const b = document.createElement("button"); b.style.cssText = "display:block;width:100%;text-align:left;margin-bottom:6px"; b.textContent = r.name + (r.admin1 ? ", " + r.admin1 : "") + " (" + r.country_code + ")";
-        b.onclick = async () => { const id = "s" + Date.now().toString(36); S.spots.push({ id, name: r.name, lat: +r.latitude.toFixed(3), lon: +r.longitude.toFixed(3), dir: 270, dir2: null, steps: [10, 20, 30, 40], min: 10.5, max: 20 }); S.sel = id; box.dataset.sel = ""; save(); await refresh(); };
+        b.onclick = async () => { const id = "s" + Date.now().toString(36); S.spots.push({ id, name: r.name, lat: +r.latitude.toFixed(3), lon: +r.longitude.toFixed(3), dir: 270, dir2: null, w: 10 }); S.sel = id; box.dataset.sel = ""; save(); await refresh(); };
         f.appendChild(b); });
       if (!(j.results || []).length) f.textContent = "Niets gevonden.";
     } catch (e) { $("found").textContent = "Zoeken mislukt: " + e.message; }
   };
 }
 
+// Score en kleuren: een set regels voor alle spots. De widget leest dezelfde set uit de gist.
+function drawRules() {
+  const box = $("rules"), R = S.rules, key = JSON.stringify(R) + "|" + S.unit; if (box.dataset.k === key && box.children.length) return; box.dataset.k = key;
+  const wf = (k, lab) => '<div><label>' + lab + ' (' + u() + ')</label><input data-k="' + k + '" data-wind="1" type="number" step="0.1" inputmode="decimal" value="' + cv(R[k]).toFixed(1) + '"></div>';
+  const nf = (k, lab, min, max) => '<div><label>' + lab + '</label><input data-k="' + k + '" type="number" inputmode="numeric" min="' + min + '" max="' + max + '" value="' + R[k] + '"></div>';
+  const chips = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].map(w => { const m = Math.round(force(R, w)); return '<span style="background:' + col(m) + ';color:' + inkOn(m) + '"><small>' + fw(w) + '</small>' + m + "</span>"; }).join("");
+  box.innerHTML = '<div class="card"><b>Windkracht per kleur</b><div class="grid" style="margin-top:8px">' +
+    wf("orange", "Oranje vanaf (krap)") + wf("green", "Groen vanaf (goed)") + wf("top", "Felgroen vanaf (top)") + wf("perfFrom", "Perfect vanaf") + wf("perfTo", "Perfect tot") + "</div>" +
+    '<div class="note" style="margin-top:8px">Onder oranje is het rood. Boven perfect zakt de score heel langzaam, maar blijft felgroen. Zo ziet je schaal er nu uit, bij ideale richting (wind in ' + u() + ', daaronder de score):</div><div class="scale">' + chips + "</div></div>" +
+    '<div class="card"><b>Richting</b><div class="grid" style="margin-top:8px">' + nf("near", "Felgroen binnen ± graden van de ideale richting", 0, 30) + nf("margin", "Net naast het goede bereik, tot zoveel graden, een kleur lager", 0, 45) + "</div>" +
+    '<div class="note" style="margin-top:8px">Het goede bereik zelf stel je per spot in. Verder weg dan dit is het rood.</div></div>' +
+    '<div class="card"><b>Tijd en drempels</b><div class="grid" style="margin-top:8px">' + nf("hours", "Minimale tijd achter elkaar (uren)", 1, 6) + nf("alert", "Surfbaar vanaf score", 1, 100) + nf("week", "Tabblad Week vanaf score", 1, 100) + nf("close", "Voorkeursspot wint binnen (punten)", 0, 30) + "</div>" +
+    '<div class="note" style="margin-top:8px">Surfbaar vanaf score: de widget meldt dan een dag en de app tekent een kader om het beste venster. Het tabblad Week is nooit lager dan dit getal. Bij bijna gelijke scores wint de spot die bovenaan staat.</div>' +
+    '<div style="margin-top:10px"><button id="rulesReset">Standaardwaarden herstellen</button></div></div>';
+  box.querySelectorAll("input").forEach(e => e.onchange = () => {
+    const o = Object.assign({}, S.rules);
+    box.querySelectorAll("input").forEach(i => { const v = num(i.value); if (v != null) o[i.dataset.k] = i.dataset.wind ? fromUnit(v) : v; });
+    S.rules = cleanRules(o); box.dataset.k = ""; save(); draw();
+  });
+  $("rulesReset").onclick = () => { S.rules = cleanRules(null); box.dataset.k = ""; save(); draw(); };
+}
+
 // Koppeling: instellingen in een publieke gist, zodat de widget ze kan lezen
-function payload() { return { v: 1, updated: S.rev || new Date().toISOString(), unit: S.unit, spots: S.spots.map(s => ({ id: s.id, name: s.name, lat: s.lat, lon: s.lon, dir: s.dir, dir2: s.dir2, steps: s.steps, min: s.min, max: s.max })) }; }
+function payload() { return { v: 1, updated: S.rev || new Date().toISOString(), unit: S.unit, rules: S.rules, spots: S.spots.map(s => ({ id: s.id, name: s.name, lat: s.lat, lon: s.lon, dir: s.dir, dir2: s.dir2, w: s.w, steps: [s.w, 2 * s.w, 3 * s.w, 4 * s.w] })) }; }   // steps: voor oudere versies van de app
 async function pushGist() {
   if (!S.token) return;
   const body = { files: { "spotwatch.json": { content: JSON.stringify(payload(), null, 1) } } };
@@ -385,7 +418,9 @@ async function pullGist() {
     const f = j.files && j.files["spotwatch.json"]; if (!f || f.truncated) throw new Error("spotwatch.json niet gevonden in deze gist");
     const p = JSON.parse(f.content);
     if (!p || !Array.isArray(p.spots) || !p.spots.length || typeof p.updated !== "string" || p.updated <= (S.rev || "")) return false;
-    S.spots = p.spots.filter(s => s && s.id && typeof s.lat === "number" && typeof s.lon === "number").map(s => Object.assign({ dir2: null, steps: [10, 20, 30, 40], min: 10.5, max: 20 }, s));
+    S.spots = p.spots.filter(s => s && s.id && typeof s.lat === "number" && typeof s.lon === "number").map(s => Object.assign({ dir2: null }, s));
+    if (p.rules) S.rules = cleanRules(p.rules);
+    migrate(S);
     if (!S.spots.length) return false;
     if (p.unit === "ms" || p.unit === "kn") S.unit = p.unit;
     S.rev = p.updated; if (S.sel !== "week" && !S.spots.some(s => s.id === S.sel)) S.sel = S.spots[0].id;
