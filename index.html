@@ -8,16 +8,16 @@
 <meta name="theme-color" content="#0E1217" media="(prefers-color-scheme:dark)">
 <meta name="color-scheme" content="light dark">
 <style>
-:root{color-scheme:light dark;--bg:#F3F0E9;--card:#FFFFFF;--line:#E4DFD4;--ink:#15191F;--soft:#4D5461;--mute:#8B909A;--acc:#0F5C6E;--on-acc:#FFFFFF;--track:#ECE8DF;--field:#FAF8F3;--tide:#2F6E9E;--bad:#A33B2E;
+:root{color-scheme:light dark;--bg:#F3F0E9;--card:#FFFFFF;--line:#E4DFD4;--ink:#15191F;--soft:#4D5461;--mute:#8B909A;--acc:#0F5C6E;--on-acc:#FFFFFF;--track:#ECE8DF;--field:#FAF8F3;--tide:#2F6E9E;--c-wind:#0B7F86;--c-gust:#CF3F67;--c-dir:#5B4BB5;--bad:#A33B2E;
 --text-primary:var(--ink);--text-secondary:var(--soft);--surface-0:var(--bg);--surface-2:var(--track);--border:var(--line)}
-@media (prefers-color-scheme:dark){:root{--bg:#0E1217;--card:#161B22;--line:#252C36;--ink:#EDF0F4;--soft:#A9B1BD;--mute:#707987;--acc:#74BBC9;--on-acc:#0B1A1E;--track:#1E252E;--field:#11161C;--tide:#6FA8D6;--bad:#E58C80}}
+@media (prefers-color-scheme:dark){:root{--bg:#0E1217;--card:#161B22;--line:#252C36;--ink:#EDF0F4;--soft:#A9B1BD;--mute:#707987;--acc:#74BBC9;--on-acc:#0B1A1E;--track:#1E252E;--field:#11161C;--tide:#6FA8D6;--c-wind:#4CC3C9;--c-gust:#F0809E;--c-dir:#A99DF2;--bad:#E58C80}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.005em;padding:env(safe-area-inset-top) 0 48px}
-main{max-width:720px;margin:0 auto;padding:18px 16px}
+main{max-width:720px;margin:0 auto;padding:18px 16px;overflow-x:clip}
 header{display:flex;align-items:center;gap:10px;margin-bottom:16px}
 h1{font-size:22px;font-weight:650;letter-spacing:-.02em;margin:0;flex:1}
-h2{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:28px 2px 10px}
+h2{font-size:16px;font-weight:650;letter-spacing:-.01em;margin:0}
 button,input,select{font:inherit;color:var(--ink);letter-spacing:inherit}
 button{background:transparent;border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer;min-height:40px;transition:background .15s}
 button:active{background:var(--track)}
@@ -32,13 +32,7 @@ button.danger{color:var(--bad)}
 .tabs button{white-space:nowrap;border-radius:9px;color:var(--soft)}
 .tabs button.on{color:var(--bg)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
-.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
-.hero .k{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
-.hero .big{display:flex;align-items:center;gap:10px;font-size:30px;font-weight:650;letter-spacing:-.03em;line-height:1.1;margin:6px 0 4px}
-.hero .big i{width:12px;height:12px;border-radius:4px;flex:none}
-.hero .num{font-size:44px;font-weight:600;letter-spacing:-.04em;line-height:1;color:var(--ink)}
-.hero .num small{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);text-align:right;margin-top:4px}
-.sub{color:var(--soft);font-size:14px}
+.sub{color:var(--soft);font-size:15px}
 .pill{display:inline-block;min-width:30px;text-align:center;padding:1px 7px;border-radius:6px;font-size:12px;font-weight:650}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th{color:var(--mute);font-weight:600;font-size:11px;letter-spacing:.06em;text-transform:uppercase;text-align:left;padding:6px 4px}
@@ -47,15 +41,30 @@ td{padding:7px 4px;border-top:1px solid var(--line);white-space:nowrap}
 .best td{font-weight:650}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 label{display:block;font-size:12px;font-weight:550;color:var(--soft);margin-bottom:5px}
-input,select{width:100%;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:8px 11px;min-height:42px}
+input,select{width:100%;font-size:16px;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:8px 11px;min-height:42px}
 input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .note{font-size:13px;color:var(--soft)}
-.wk{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}.wk:first-child{border-top:0}.wk .d{width:44px;flex:none}.wk .d b{display:block;font-size:15px}.wk .d span{font-size:12px;color:var(--soft)}.wk .m{flex:1;min-width:0}.wk .t{display:flex;align-items:center;gap:8px;font-weight:650;font-size:16px}.wk .l{font-size:13px;color:var(--soft);margin-top:3px}.wk .o{font-size:12px;color:var(--mute);margin-top:3px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}.mut{color:var(--soft);font-size:13px;font-weight:400}.src{font-size:13px;color:var(--soft);margin-top:10px}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--soft)}.live i{width:8px;height:8px;border-radius:50%;background:#2FB45C}
+.nowg{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}.nowm .lab{font-size:13px;color:var(--soft)}.nowm .v{display:flex;align-items:baseline;gap:5px;font-size:15px;color:var(--soft)}.nowm .v b{font-size:26px;line-height:1.2;font-weight:650;letter-spacing:-.03em;color:var(--ink)}.nowm .v svg{align-self:center;color:var(--ink)}
+.verd{display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-weight:600}
+.days{display:flex;gap:5px;overflow-x:auto;margin:0 -16px 12px;padding:0 16px 2px;scrollbar-width:none}.days::-webkit-scrollbar{display:none}
+.days button{flex:1 0 44px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;border-radius:13px;background:var(--card);font-size:13px;color:var(--soft);min-height:0}.days .dn{font-weight:650;font-size:15px;color:var(--ink)}.days button.on{background:var(--card);border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);color:var(--soft);font-weight:400}.days .star{font-style:normal;font-size:11px;font-weight:650;color:var(--ink)}.pill.nil{background:var(--track)}
+.sum{display:flex;align-items:center;gap:14px}.cap{font-size:13px;color:var(--soft)}.cap::first-letter{text-transform:uppercase}.big{font-size:24px;font-weight:680;letter-spacing:-.025em;line-height:1.2}.str{font-weight:600}
+#chart{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}#chart svg{display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#chart text{fill:var(--soft);font-size:11px}#chart text.tt{fill:var(--ink);font-size:14px;font-weight:650}#chart text.lg{font-size:12px}#chart text.sc{fill:#14181E;font-weight:650;font-size:12px}#chart text.thr{fill:var(--ink);font-size:11px}#chart text.tl{fill:var(--ink);font-weight:600;font-size:12px}
+.gl{stroke:var(--line);stroke-width:1}.dark{fill:var(--mute);opacity:.18}.nowl{stroke:var(--ink);stroke-width:1.2;stroke-dasharray:2 3}.cur{stroke:var(--ink);stroke-width:1.2}.fc{fill:none;stroke-width:1.5;stroke-dasharray:4 3}.ms{fill:none;stroke-width:1.7;stroke-linejoin:round}.bw{fill:none;stroke:var(--ink);stroke-width:2}
+.key{display:flex;gap:16px;font-size:13px;color:var(--soft);margin-bottom:8px}.key span{display:flex;align-items:center;gap:6px}.key .hint{margin-left:auto}.key i{width:18px;height:10px;display:inline-block}.key .k1{background:radial-gradient(circle,var(--ink) 3px,transparent 3.4px),linear-gradient(var(--ink),var(--ink)) center/100% 2px no-repeat}.key .k2{background:var(--track);border-top:2px dashed var(--soft)}
+.read{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:14px;display:grid;grid-template-columns:auto repeat(4,1fr);gap:4px 6px;font-size:13px}.read>div{display:flex;flex-direction:column;align-items:center}.read span{color:var(--soft);font-size:12px}.read b{font-weight:650;font-size:15px}.read em{font-style:normal;color:var(--soft);font-size:14px}.read .rh{align-items:flex-start}.read .rh span{font-weight:650;color:var(--ink);font-size:13px}.read .rh b,.read .rh em{font-size:12px;font-weight:400;color:var(--soft);line-height:22px}
+.spots{display:grid;grid-template-columns:1fr 1fr;gap:8px}.spots button{text-align:left;display:flex;flex-direction:column;gap:2px;padding:10px;background:var(--field);font-size:13px;color:var(--soft);min-height:0}.spots b{color:var(--ink);font-size:14px;display:flex;align-items:center;gap:6px}.spots span{display:flex;align-items:center;gap:3px}.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.tapc{cursor:pointer}.wk{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.top+.wk{border-top:0;padding-top:4px}.wk .d{width:34px;flex:none}.wk .d b{display:block}.wk .d span{font-size:13px;color:var(--soft)}.wk .m{flex:1;min-width:0}.wk .t{display:flex;align-items:center;gap:8px;font-weight:650;font-size:16px}.wk .l,.wk .o{font-size:13px;color:var(--soft);margin-top:3px}.chev{color:var(--mute);font-size:22px}
+summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;min-height:44px;font-weight:600}summary::-webkit-details-marker{display:none}summary::after{content:"";margin-left:auto;width:8px;height:8px;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s;flex:none;margin-right:4px}details[open]>summary::after{transform:rotate(-135deg)}
+.set,.tab{padding-top:4px;padding-bottom:4px}.set>summary{font-size:16px}.set>details{border-top:1px solid var(--line)}.blk{padding:4px 0 16px}.blk+.blk{border-top:1px solid var(--line);padding-top:14px}.tab .note{padding:8px 0}
+.lnk{font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;color:#14181E}.lnk.ok{background:#9FE3B4}.lnk.no{background:#FFC685}
+.ico{width:42px;height:42px;padding:0;display:grid;place-items:center}.spin svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 .scale{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 2px}.scale span{border-radius:7px;padding:3px 7px;font-weight:650;font-size:13px;text-align:center;min-width:42px}.scale small{display:block;font-size:10px;font-weight:600;opacity:.75}
 .err{background:color-mix(in srgb,var(--bad) 14%,var(--card));border:1px solid color-mix(in srgb,var(--bad) 40%,var(--line));color:var(--ink);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px}
-.tide{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
-.tide span{background:var(--track);border-radius:8px;padding:4px 10px;font-size:13px;font-weight:550}
 .hide{display:none}
 code{background:var(--track);padding:1px 6px;border-radius:5px;word-break:break-all;font-size:13px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -66,17 +75,16 @@ code{background:var(--track);padding:1px 6px;border-radius:5px;word-break:break-
 <header>
   <h1>Spotwatch</h1>
   <div class="seg" id="unitSeg"><button data-u="ms">m/s</button><button data-u="kn">kn</button></div>
-  <button id="reload" aria-label="Ververs">Ververs</button>
+  <button id="reload" class="ico" aria-label="Ververs"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button>
 </header>
 <div id="err"></div>
-<div class="tabs" id="tabs"></div>
+<nav class="tabs" id="tabs"></nav>
 <div id="view"></div>
-<h2 id="hSet">Spots en voorkeuren</h2>
-<div id="settings"></div>
-<h2 id="hRules">Score en kleuren (alle spots)</h2>
-<div id="rules"></div>
-<h2>Koppeling met de widget</h2>
-<div class="card" id="sync"></div>
+<details class="card set" id="dSet"><summary><span>Instellingen</span><span id="lnk" class="lnk"></span></summary>
+  <details id="dSpot"><summary>Deze spot: <span id="spotName"></span></summary><div id="settings"></div></details>
+  <details><summary>Score en kleuren</summary><div id="rules"></div></details>
+  <details><summary>Koppeling met de widget</summary><div class="blk" id="sync"></div></details>
+</details>
 </main>
 <script>
 "use strict";
@@ -91,7 +99,7 @@ const DEFAULTS = {
     { id: "hoek", name: "Hoek van Holland", lat: 51.98, lon: 4.1, dir: 260, dir2: null, w: 10 }
   ]
 };
-let S, DATA = {}, SELDAY = null, saveT = null;
+let S, DATA = {}, SELDAY = null, saveT = null, LOADING = true, TABOPEN = false, PUSHERR = "", FCAT = 0;
 
 // Oude opgeslagen instellingen (met min, max en vier trappen) worden omgezet naar de nieuwe: een goed bereik per spot en een regelset voor alle spots.
 function migrate(st) {
@@ -107,9 +115,10 @@ function load() {
   try { const r = JSON.parse(localStorage.getItem(KEY)); if (r && r.spots) return migrate(Object.assign({}, DEFAULTS, r)); } catch (e) {}
   return migrate(JSON.parse(JSON.stringify(DEFAULTS)));
 }
+function keep() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }   // alleen op dit apparaat (gekozen tabblad), telt niet als nieuwe instelling
 function save() {
   S.rev = new Date().toISOString();   // wanneer deze instellingen voor het laatst veranderd zijn (voor de koppeling tussen apparaten)
-  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  keep();
   clearTimeout(saveT); saveT = setTimeout(pushGist, 1500);
 }
 const $ = id => document.getElementById(id);
@@ -153,6 +162,17 @@ const pick = (R, all) => { const wk = all.filter(x => x.m >= R.week), go = all.f
 const BANDS = [[85, "Top", "#8CF04B", "#A6F56E"], [60, "Goed", "#3FD06A", "#7DE89E"], [40, "Krap", "#FFA43A", "#FFC685"], [0, "Te weinig", "#FF6B5E", "#FFB0A8"]];   // vanaf score, woord, kleur, kleur voor tekst
 const band = m => BANDS.find(b => m >= b[0]), col = m => band(m)[2];
 const verdictOf = (R, m, ws) => (m < 40 && ws >= R.orange ? "Foute hoek" : band(m)[1]);
+// METINGEN van Rijkswaterstaat (elke 10 minuten): per spot de dichtstbijzijnde windmeter aan de kust, tot 30 km. App en widget kiezen dezelfde.
+const RWSU = "https://rwsos.rws.nl/wb-api/dd/2.0/timeseries?sourceName=", FRESH = 45 * 60000;
+const WINDM = [["IJZ1", "IJmuiden zuidpier", 52.464, 4.532], ["LGL1", "Hoek van Holland, Lage Licht", 51.981, 4.081], ["BG2", "Brouwershavense Gat", 51.767, 3.622], ["ZBWI", "Zeelandbrug", 51.629, 3.918], ["GRWI", "Grevelingensluis", 51.667, 4.096], ["CAWI", "Cadzand", 51.38, 3.379], ["VR", "Vlakte van de Raan", 51.504, 3.242], ["HAWI", "Hansweert", 51.446, 3.997], ["TERS", "Terschelling Noordzee", 53.428, 5.333], ["NES", "Nes Ameland", 53.43, 5.76], ["WIER", "Wierumergronden", 53.516, 5.958], ["HUIB", "Huibertgat", 53.574, 6.398], ["SPE", "Eemshaven", 53.474, 6.822], ["TZND", "Trintelzand", 52.624, 5.373]];
+const kmTo = (a, b, c, d) => Math.hypot((a - c) * 111.2, (b - d) * 111.2 * Math.cos(a * Math.PI / 180));
+const meterOf = (list, lat, lon, max) => { const m = list.map(p => ({ id: p[0], name: p[1], km: kmTo(lat, lon, p[2], p[3]) })).sort((a, b) => a.km - b.km)[0]; return m && m.km <= max ? m : null; };
+const rwsUrl = (src, id, from, to, type) => RWSU + src + "&locationCode=" + id + (type ? "&observationTypeId=" + type : "") + "&startTime=" + new Date(from).toISOString().slice(0, 16) + ":00Z&endTime=" + new Date(to).toISOString().slice(0, 16) + ":00Z";
+const rwsSeries = j => { const o = {}; for (const r of j && j.results || []) { const e = (r.events || []).filter(x => typeof x.value === "number").map(x => [Date.parse(x.timeStamp), x.value]); if (e.length) o[r.observationType.id] = e; } return o; };   // { soort: [[tijd, waarde], ...] }
+// Wind nu: de nieuwste meting met kracht en richting, niet ouder dan 45 minuten. ws is het gemiddelde over 10 minuten, gust de hoogste vlaag daarin.
+const windNow = (o, now) => { const ws = o["WN.4"] || o["WN.1"] || [], at = (k, t) => { const e = (o[k] || []).find(x => x[0] === t); return e ? e[1] : null; };
+  for (let i = ws.length - 1; i >= 0; i--) { const [t, v] = ws[i], wd = at("WN.2", t); if (now - t > FRESH) return null; if (wd != null && v >= 0 && v < 60) return { t, ws: v, wd, gust: at("WN.5", t) }; }
+  return null; };
 // SCORE-KERN>>
 // Score van een uur voor een spot, met jouw regels. De rekenregels zijn dezelfde als in de widget.
 const goodSp = sp => goodOf([sp.dir, ...(sp.dir2 != null ? [sp.dir2] : [])], sp.w);
@@ -190,12 +210,18 @@ async function fetchSpot(sp) {
   return out;
 }
 async function refresh() {
-  $("err").innerHTML = ""; $("view").innerHTML = '<div class="card">Gegevens ophalen…</div>';
-  const errs = [];
+  LOADING = true; $("err").innerHTML = ""; $("reload").classList.add("spin"); drawView();
+  const errs = [], ob = refreshObs().then(drawView);
   await Promise.all(S.spots.map(async sp => { try { DATA[sp.id] = await fetchSpot(sp); } catch (e) { errs.push(sp.name + ": " + e.message); } }));
-  if (errs.length) $("err").innerHTML = '<div class="err">Ophalen mislukt voor ' + esc(errs.join(" | ")) + ". Probeer het straks opnieuw.</div>";
-  draw();
+  LOADING = false; FCAT = Date.now();
+  if (errs.length) $("err").innerHTML = '<div class="err">Verwachting ophalen mislukt voor ' + esc(errs.join(" | ")) + "</div>";
+  drawView(); await ob; $("reload").classList.remove("spin");
 }
+// Bijhouden zolang de app open is: metingen elke 5 minuten, verwachting elk uur, instellingen van je andere apparaat bij terugkeren
+async function tick() { if (document.hidden) return; if (Date.now() - FCAT > 36e5) return refresh(); await refreshObs(); drawView(); }
+setInterval(tick, 3e5);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && FCAT) pullGist().then(g => { if (g) draw(); tick(); }); });
+let rsz = null; addEventListener("resize", () => { clearTimeout(rsz); rsz = setTimeout(() => { if (S.sel !== "week") drawSpot(); }, 200); });
 
 // Beste venster per dag (R.hours uur achter elkaar), op dezelfde manier berekend als in de widget
 let SUN = {};
@@ -204,17 +230,6 @@ const dec = t => +t.slice(11, 13) + +t.slice(14, 16) / 60;
 function rng(day) {
   const z = SUN && SUN[day]; if (!z) return [8, 16];
   return [Math.max(3, Math.floor(dec(z[0]) - 0.67)), Math.min(22, Math.ceil(dec(z[1]) + 0.67) - 1)];
-}
-function circMean(a) { const x = a.reduce((u, v) => u + Math.sin(v * Math.PI / 180), 0), y = a.reduce((u, v) => u + Math.cos(v * Math.PI / 180), 0); return (Math.atan2(x, y) * 180 / Math.PI + 360) % 360; }
-// Blokken van 1 uur tussen eerste en laatste licht. Zijn het er meer dan 10, dan worden het blokken van 2 uur.
-function blocks(sp, hrs) {
-  if (!hrs.length) return [];
-  const [f, l] = rng(hrs[0].day), win = hrs.filter(h => h.hr >= f && h.hr <= l), step = win.length > 10 ? 2 : 1, out = [];
-  for (let i = 0; i < win.length; i += step) {
-    const g = win.slice(i, i + step), av = k => g.reduce((u, p) => u + (p[k] || 0), 0) / g.length;
-    out.push({ hr: g[0].hr, n: g.length, ws: av("ws"), wd: circMean(g.map(p => p.wd)), s: Math.round(g.reduce((u, p) => u + score(sp, p), 0) / g.length), sea: g[0].sea });
-  }
-  return out;
 }
 function dayInfo(sp, hrs) {
   if (!hrs.length) return null;
@@ -227,131 +242,213 @@ function dayInfo(sp, hrs) {
 function groupDays(arr) { const g = {}; arr.forEach(h => (g[h.day] = g[h.day] || []).push(h)); return g; }
 function dayName(d) { return DAYS[new Date(d + "T12:00:00").getDay()] + " " + d.slice(8); }
 
-// Getij uit zeeniveau: hoog en laag water zijn de toppen en dalen
-function tides(hrs) {
-  const out = [];
-  for (let i = 1; i < hrs.length - 1; i++) {
-    const a = hrs[i - 1].sea, b = hrs[i].sea, c = hrs[i + 1].sea;
-    if (a == null || b == null || c == null) continue;
-    if (b > a && b >= c) out.push(["HW", hrs[i].hr]);
-    if (b < a && b <= c) out.push(["LW", hrs[i].hr]);
+function arrow(dg) { return dg == null ? "" : "↑↗→↘↓↙←↖".split("")[Math.round(((dg + 180) % 360) / 45) % 8]; }
+const WATERM = [["IJMH", "IJmuiden", 52.462, 4.555], ["SCHE", "Scheveningen", 52.099, 4.264], ["HOEK", "Hoek van Holland", 51.978, 4.12], ["BG8", "Brouwershavense Gat", 51.746, 3.815], ["HA10", "Haringvliet 10", 51.863, 3.861], ["RPBU", "Roompot buiten", 51.62, 3.682], ["WKAP", "Westkapelle", 51.521, 3.44], ["VLIS", "Vlissingen", 51.442, 3.596], ["VR", "Vlakte van de Raan", 51.504, 3.242], ["DENH", "Den Helder", 52.964, 4.745], ["TEXE", "Texel Noordzee", 53.121, 4.733], ["OUDE", "Oudeschild", 53.039, 4.85], ["VLIE", "Vlieland", 53.296, 5.091], ["TERS", "Terschelling Noordzee", 53.428, 5.333], ["HARL", "Harlingen", 53.176, 5.409], ["NES", "Nes Ameland", 53.43, 5.76], ["LAUW", "Lauwersoog", 53.409, 6.197], ["SCHI", "Schiermonnikoog", 53.469, 6.203], ["DLFZ", "Delfzijl", 53.326, 6.933], ["KOBU", "Kornwerderzand", 53.077, 5.332], ["OEBU", "Den Oever", 52.932, 5.046]];
+// Metingen en getij ophalen. OBS: per windmeter, TIDE: per watermeter (gemeten en verwacht, in cm NAP).
+const OBS = {}, TIDE = {};
+const windM = sp => meterOf(WINDM, sp.lat, sp.lon, 30), waterM = sp => meterOf(WATERM, sp.lat, sp.lon, 45);
+const nowOf = sp => { const m = windM(sp), o = m && OBS[m.id]; return o ? windNow(o, Date.now()) : null; };
+async function refreshObs() {
+  const now = Date.now(), d0 = new Date(); d0.setHours(0, 0, 0, 0);
+  const wm = [...new Set(S.spots.map(windM).filter(Boolean).map(m => m.id))], sp = S.sel === "week" ? null : spot(), wt = sp && waterM(sp);
+  const jobs = wm.map(async id => { const s = rwsSeries(await getJSON(rwsUrl("S_1", id, +d0, now + 6e5))); if (Object.keys(s).length) OBS[id] = s; });
+  if (wt) {
+    const t = TIDE[wt.id] = TIDE[wt.id] || { fc: null, at: 0 };
+    jobs.push(getJSON(rwsUrl("S_1", wt.id, +d0, now + 6e5, "WT")).then(j => { t.obs = rwsSeries(j).WT || t.obs; }));
+    if (!t.fc || now - t.at > 36e5) jobs.push(getJSON(rwsUrl("h_6", wt.id, +d0 - 36e5, +d0 + 8 * 864e5, "WT")).then(j => { t.fc = rwsSeries(j).WT || t.fc; t.at = now; }));
+  }
+  await Promise.all(jobs.map(p => p.catch(() => null)));
+}
+const near10 = (arr, t, max) => { let b = null; for (const e of arr || []) if (!b || Math.abs(e[0] - t) < Math.abs(b[0] - t)) b = e; return b && Math.abs(b[0] - t) <= max ? b[1] : null; };
+// Hoog en laag water uit de 10-minutenreeks: een top of dal is het uiterste binnen 2,5 uur ernaast
+function tideTurns(fc, from, to) {
+  const out = []; if (!fc) return out;
+  for (let i = 0; i < fc.length; i++) {
+    const [t, v] = fc[i]; if (t < from || t > to) continue;
+    let hi = true, lo = true, k = i;
+    while (k > 0 && t - fc[k - 1][0] <= 9e6) { k--; if (fc[k][1] >= v) hi = false; if (fc[k][1] <= v) lo = false; }
+    k = i; while (k < fc.length - 1 && fc[k + 1][0] - t <= 9e6) { k++; if (fc[k][1] > v) hi = false; if (fc[k][1] < v) lo = false; }
+    if (hi !== lo && i > 0 && i < fc.length - 1) out.push([hi ? "HW" : "LW", t, v]);
   }
   return out;
 }
-const hh = h => String(h).padStart(2, "0") + ":00";
-function arrow(dg) { return dg == null ? "" : "↑↗→↘↓↙←↖".split("")[Math.round(((dg + 180) % 360) / 45) % 8]; }
-function compass(dg) { return ["N", "NO", "O", "ZO", "Z", "ZW", "W", "NW"][Math.round(dg / 45) % 8]; }
+const pad = n => String(n).padStart(2, "0"), hh = h => pad(h) + ":00", hm = t => { const d = new Date(t); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+const span = (a, b) => a + "–" + b + "u", today = () => new Date().toLocaleDateString("sv-SE");
+const ROSE = ["N", "NNO", "NO", "ONO", "O", "OZO", "ZO", "ZZO", "Z", "ZZW", "ZW", "WZW", "W", "WNW", "NW", "NNW"], compass = d => ROSE[Math.round(d / 22.5) % 16];
+const vaan = (wd, s = 18, c = "currentColor") => '<svg width="' + s + '" height="' + s + '" viewBox="-10 -10 20 20" aria-hidden="true" style="flex:none"><g transform="rotate(' + (wd + 180) + ')"><path d="M0,8 L0,-5 M-4.5,-2.5 L0,-8 L4.5,-2.5" fill="none" stroke="' + c + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
+const pill = m => '<span class="pill" style="background:' + col(m) + ';color:' + inkOn(m) + '">' + m + "</span>";
+const ring = (m, s) => { const r = 42, c = 2 * Math.PI * r; return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 100 100" role="img" aria-label="Score ' + m + '" style="flex:none"><circle cx="50" cy="50" r="' + r + '" fill="none" stroke="var(--track)" stroke-width="10"/><circle cx="50" cy="50" r="' + r + '" fill="none" stroke="' + col(m) + '" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + (Math.max(0.03, m / 100) * c) + " " + c + '" transform="rotate(-90 50 50)"/><text x="50" y="60" text-anchor="middle" font-size="29" font-weight="700" fill="var(--ink)">' + m + "</text></svg>"; };
 
 function draw() {
   $("unitSeg").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.u === S.unit));
   $("tabs").innerHTML = "";
-  { const b = document.createElement("button"); b.textContent = "Week"; b.className = S.sel === "week" ? "on" : ""; b.onclick = () => { S.sel = "week"; save(); draw(); }; $("tabs").appendChild(b); }
-  S.spots.forEach(sp => { const b = document.createElement("button"); b.textContent = sp.name; b.className = sp.id === S.sel ? "on" : ""; b.onclick = () => { S.sel = sp.id; SELDAY = null; save(); draw(); }; $("tabs").appendChild(b); });
-  $("hSet").style.display = S.sel === "week" ? "none" : ""; $("settings").style.display = S.sel === "week" ? "none" : "";
-  if (S.sel === "week") { drawWeek(); drawRules(); drawSync(); return; }
-  const sp = spot(), arr = DATA[sp.id], v = $("view");
-  if (!arr) { v.innerHTML = '<div class="card">Nog geen gegevens voor deze spot.</div>'; drawSettings(); drawRules(); drawSync(); return; }
-  SUN = arr.sun || {};
-  const days = groupDays(arr), keys = Object.keys(days);
-  const infos = keys.map(k => [k, dayInfo(sp, days[k])]).filter(x => x[1]);
-  if (!SELDAY || !days[SELDAY]) SELDAY = (infos.slice().sort((a, b) => b[1].m - a[1].m)[0] || infos[0] || [keys[0]])[0];
-  const tt = (x, y, t, o = {}) => '<text x="' + x + '" y="' + y + '" font-size="' + (o.fs || 11) + '" fill="' + (o.c || "var(--text-secondary)") + '" text-anchor="' + (o.a || "middle") + '"' + (o.w ? ' font-weight="500"' : "") + (o.op ? ' opacity="' + o.op + '"' : "") + ">" + t + "</text>";
-  const vane = (x, y, wd, c) => '<g transform="translate(' + x + "," + y + ") rotate(" + (wd + 180) + ')"><line x1="0" y1="5" x2="0" y2="-6" stroke="' + c + '" stroke-width="1.6" stroke-linecap="round"/><path d="M0,-8 L3.6,-2 L-3.6,-2Z" fill="' + c + '"/></g>';
-  const RH = 96, X0 = 32, RW = 214, kmax = Math.max(32, ...arr.map(x => x.ws * MS2KN));
-  const top = infos.slice().sort((p, q) => q[1].m - p[1].m)[0];
-  let h = "";
-  if (top) {
-    const [tk, ti] = top, nm = dayName(tk).split(" "), win = hh(ti.from).slice(0, 2) + "–" + hh(ti.to).slice(0, 2) + "u";
-    h += '<div class="card hero"><div><div class="k">Beste kans · ' + esc(sp.name) + '</div><div class="big"><i style="background:' + col(ti.m) + '"></i>' + verdict(ti.m, ti.ws) + '</div><div class="sub">' + nm[0] + " " + nm[1] + " · " + win + " · " + fw(ti.ws) + " " + u() + '</div></div><div class="num">' + ti.m + '<small>score</small></div></div>';
+  const tab = (id, name) => { const b = document.createElement("button"); b.textContent = name; b.className = id === S.sel ? "on" : ""; b.onclick = () => go(id, null); $("tabs").appendChild(b); if (id === S.sel) b.setAttribute("aria-current", "page"); };
+  tab("week", "Week"); S.spots.forEach(sp => tab(sp.id, sp.name));
+  const on = $("tabs").querySelector(".on"); if (on) $("tabs").scrollLeft = Math.max(0, on.offsetLeft - $("tabs").offsetLeft - 60);
+  $("dSpot").style.display = S.sel === "week" ? "none" : "";
+  if (S.sel === "week") drawWeek(); else drawSpot();
+  drawSettings(); drawRules(); drawSync(); drawLink();
+}
+function go(id, day) { S.sel = id; SELDAY = day; keep(); draw(); scrollTo(0, 0); refreshObs().then(drawView); }
+function drawView() { if (S.sel === "week") drawWeek(); else drawSpot(); }
+
+// Spot: wat er nu gemeten wordt, de dagen, en de grafieken van de gekozen dag
+function nowCard(sp) {
+  const m = windM(sp), n = nowOf(sp), wt = waterM(sp), T = wt && TIDE[wt.id], now = Date.now();
+  let h = '<section class="card"><div class="top"><h2>Nu gemeten</h2>' + (n ? '<span class="live"><i></i>' + hm(n.t) + "</span>" : "") + "</div>";
+  if (!n) h += '<div class="sub">' + (!m ? "Er is geen windmeter van Rijkswaterstaat binnen 30 km van deze spot." : OBS[m.id] ? "Er is de afgelopen 45 minuten geen meting binnengekomen van " + esc(m.name) + "." : "Metingen van Rijkswaterstaat ophalen…") + "</div>";
+  else {
+    const s = score(sp, n), a = (DATA[sp.id] || []).filter(x => Math.abs(new Date(x.t) - now) <= 18e5)[0];
+    h += '<div class="nowg"><div class="nowm"><div class="lab">Gemiddeld</div><div class="v"><b>' + fw(n.ws) + "</b> " + u() + '</div></div><div class="nowm"><div class="lab">Vlagen</div><div class="v"><b>' + fw(n.gust) + "</b> " + u() + '</div></div><div class="nowm"><div class="lab">Richting</div><div class="v">' + vaan(n.wd, 20) + "<b>" + Math.round(n.wd) + "°</b> " + compass(n.wd) + "</div></div>";
+    const w = T && T.obs && T.obs[T.obs.length - 1], w0 = w && near10(T.obs, w[0] - 18e5, 6e5);
+    h += '<div class="nowm"><div class="lab">Water (NAP)</div><div class="v">' + (w ? "<b>" + (w[1] > 0 ? "+" : "") + Math.round(w[1]) + "</b> cm " + (w0 == null || w0 === w[1] ? "" : w[1] > w0 ? "↑" : "↓") : "–") + "</div></div></div>";
+    h += '<div class="verd">' + pill(s) + "<span>" + (s < 40 && n.ws < S.rules.orange ? "Te weinig wind" : verdict(s, n.ws)) + (a ? '<span class="mut"> · verwacht was ' + fw(a.ws) + " " + u() + " uit " + Math.round(a.wd) + "°</span>" : "") + "</span></div>";
   }
-  h += '<div class="card"><div class="note" style="margin-bottom:8px">Per uur tussen eerste en laatste licht: vaan met graden, score, windstaaf en ' + (S.unit === "kn" ? "knopen" : "m/s") + '. Kader is het beste venster van ' + S.rules.hours + ' uur, de stippellijn het getij. Tik op een dag voor het uurdetail.</div>';
-  h += '<svg viewBox="0 0 360 ' + (infos.length * RH + 6) + '" style="display:block;width:100%;height:auto" role="img" aria-label="Dagbanen met uurblokken, vaan, score en wind">';
-  infos.forEach(([k, i], r) => {
-    const y = 4 + r * RH, bl = blocks(sp, days[k]), n = bl.length, tot = bl.reduce((u, b) => u + b.n, 0), bw = RW / tot, g = i.m >= S.rules.alert;
-    if (k === SELDAY) h += '<rect x="0" y="' + (y - 2) + '" width="360" height="' + (RH - 2) + '" rx="10" fill="var(--surface-0)"/>';
-    if (r) h += '<line x1="0" x2="360" y1="' + (y - 3) + '" y2="' + (y - 3) + '" stroke="var(--border)"/>';
-    h += tt(15, y + 50, dayName(k).split(" ")[0], { fs: 13, w: 1, c: "var(--text-primary)" }) + tt(15, y + 64, dayName(k).split(" ")[1], { fs: 11 });
-    let tp = "", sl = bl.map(b => b.sea).filter(v => v != null), lo = Math.min(...sl), hi = Math.max(...sl), cx = X0;
-    bl.forEach(b => {
-      const w = b.n * bw, mid = cx + w / 2 - 1.5, bh = Math.max(3, Math.min(1, b.ws * MS2KN / kmax) * 26);
-      h += vane(mid, y + 12, b.wd, col(b.s)) + tt(mid, y + 29, Math.round(b.wd), { fs: 8.5, op: 0.7 }) + '<rect x="' + cx + '" y="' + (y + 36) + '" width="' + (w - 3) + '" height="42" rx="4" fill="var(--surface-2)"/>' + tt(mid, y + 49, b.s, { c: "var(--soft)", w: 1 }) +
-        '<rect x="' + cx + '" y="' + (y + 78 - bh) + '" width="' + (w - 3) + '" height="' + bh + '" rx="2" fill="' + col(b.s) + '"/>' + tt(mid, y + 91, Math.round(cv(b.ws)), { op: 0.8 });
-      if (b.sea != null && hi > lo) tp += (tp ? "L" : "M") + mid + "," + (y + 72 - (b.sea - lo) / (hi - lo) * 12);
-      cx += w;
-    });
-    if (tp) h += '<path d="' + tp + '" fill="none" stroke="var(--tide)" stroke-width="1.5" stroke-dasharray="3 3" opacity=".9"/>';
-    if (g) { const bi0 = bl.findIndex(b => b.hr + b.n > i.from), px = X0 + bl.slice(0, Math.max(0, bi0)).reduce((u, b) => u + b.n, 0) * bw; h += '<rect x="' + (px - 2) + '" y="' + (y + 1) + '" width="' + (S.rules.hours * bw + 1) + '" height="92" rx="5" fill="none" stroke="var(--text-primary)" stroke-width="1.6"/>'; }
-    h += tt(X0 + RW + 10, y + 46, g ? hh(i.from).slice(0, 2) + "–" + hh(i.to).slice(0, 2) + "u" : "–", { a: "start", fs: 15, w: 1, c: "var(--text-primary)" });
-    h += g ? tt(X0 + RW + 10, y + 63, fw(i.ws) + " " + u(), { a: "start", fs: 12 }) + tt(X0 + RW + 10, y + 79, "score " + i.m, { a: "start", fs: 12, c: "var(--soft)", w: 1 }) : tt(X0 + RW + 10, y + 63, "geen venster", { a: "start", fs: 12 });
-    h += '<rect class="hit" data-d="' + k + '" x="0" y="' + (y - 2) + '" width="360" height="' + (RH - 2) + '" fill="transparent" style="cursor:pointer"/>';
+  if (m) h += '<div class="src">Windmeter ' + esc(m.name) + ", " + Math.round(m.km) + " km van de spot" + (m.km > 12 ? ". Op de spot zelf kan het dus anders zijn" : "") + (wt ? ". Watermeter " + esc(wt.name) : "") + ". Bron: Rijkswaterstaat.</div>";
+  return h + "</section>";
+}
+function drawSpot() {
+  const sp = spot(), arr = DATA[sp.id], v = $("view");
+  let h = nowCard(sp);
+  if (!arr) { v.innerHTML = h + '<div class="card sub">' + (LOADING ? "Verwachting ophalen…" : "Nog geen verwachting voor deze spot.") + "</div>"; return; }
+  SUN = arr.sun || {};
+  const td = today(), hrNow = new Date().getHours(), days = groupDays(arr), keys = Object.keys(days).filter(k => k >= td).slice(0, 7);
+  const inf = {}; keys.forEach(k => { inf[k] = dayInfo(sp, k === td ? days[k].filter(x => x.hr >= hrNow) : days[k]); });
+  if (!SELDAY || !keys.includes(SELDAY)) SELDAY = keys[0];
+  const best = keys.filter(k => inf[k] && inf[k].m >= S.rules.alert).sort((a, b) => inf[b].m - inf[a].m)[0];
+  h += '<div class="days" role="tablist">' + keys.map(k => { const i = inf[k], n = dayName(k).split(" "); return '<button role="tab" aria-selected="' + (k === SELDAY) + '" data-d="' + k + '" class="' + (k === SELDAY ? "on" : "") + '"><span class="dn">' + n[0] + "</span><span>" + n[1] + "</span>" + (i ? pill(i.m) : '<span class="pill nil">–</span>') + "<span>" + (i ? fw(i.ws) : "") + "</span>" + (k === best ? '<i class="star">beste</i>' : "") + "</button>"; }).join("") + "</div>";
+  const i = inf[SELDAY], d = days[SELDAY], full = new Date(SELDAY + "T12:00").toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" });
+  h += '<section class="card"><div class="sum">' + (i ? ring(i.m, 76) + '<div><div class="cap">' + full + '</div><div class="big">' + verdict(i.m, i.ws) + '</div><div class="sub">' + (i.m >= S.rules.alert ? "Beste tijd " : "Hoogste kans ") + span(i.from, i.to) + " · " + fw(i.ws) + " " + u() + " · " + Math.round(i.wd) + "° " + compass(i.wd) + "</div></div>" : '<div><div class="cap">' + full + '</div><div class="big">Geen uren meer</div><div class="sub">Er zijn vandaag geen lichte uren meer over.</div></div>') + "</div>" + '<div id="chart"></div></section>';
+  // Tabel met alle uren
+  const [f, l] = rng(SELDAY), T = waterM(sp) && TIDE[waterM(sp).id];
+  h += '<details class="card tab"' + (TABOPEN ? " open" : "") + ' id="dTab"><summary>Alle uren in een tabel</summary><div class="scroll"><table><tr><th>Uur</th><th>Score</th><th>Wind</th><th>Vlaag</th><th>Richting</th><th>Water</th><th>Golf</th><th>Stroom</th><th>Temp</th></tr>';
+  d.filter(x => x.hr >= f && x.hr <= l).forEach(x => {
+    const s0 = score(sp, x), wl = T && near10(T.fc, +new Date(x.t), 6e5);
+    h += '<tr class="' + (i && x.hr >= i.from && x.hr < i.to ? "best" : "") + '"><td>' + hh(x.hr) + "</td><td>" + pill(s0) + "</td><td>" + fw(x.ws) + "</td><td>" + fw(x.gust) + "</td><td>" + Math.round(x.wd) + "° " + compass(x.wd) + "</td><td>" + (wl != null ? Math.round(wl) + " cm" : "–") + "</td><td>" + (x.wave != null ? x.wave.toFixed(1).replace(".", ",") + " m" + (x.per != null ? " / " + Math.round(x.per) + " s" : "") : "–") + "</td><td>" + (x.cur != null ? fw(x.cur / 3.6) + " " + arrow(x.curd) : "–") + "</td><td>" + (x.temp != null ? Math.round(x.temp) + "°" : "–") + "</td></tr>";
   });
-  h += "</svg></div>";
-  // Detail van de gekozen dag
-  const d = days[SELDAY] || [], tl = tides(d);
-  h += '<div class="card"><div style="font-size:17px;font-weight:650;letter-spacing:-.02em">' + dayName(SELDAY) + " per uur</div>";
-  h += '<div class="tide">' + (tl.length ? tl.map(x => "<span>" + (x[0] === "HW" ? "Hoogwater " : "Laagwater ") + hh(x[1]) + "</span>").join("") : "<span>Geen getijgegevens</span>") + "</div>";
-  h += '<div class="note" style="margin:6px 0">Stroming en getij komen uit een grof zeemodel (ongeveer 8 km). Gebruik ze als richting, niet als exacte tijd.</div>';
-  h += '<div class="scroll"><table><tr><th>Uur</th><th>Score</th><th>Wind (' + u() + ')</th><th>Vlaag</th><th>Richting</th><th>Golf</th><th>Periode</th><th>Water</th><th>Stroom (' + (S.unit === "kn" ? "kn" : "m/s") + ")</th><th>Temp</th></tr>";
-  const bi = dayInfo(sp, d);
-  d.filter(x => x.hr >= rng(SELDAY)[0] && x.hr <= rng(SELDAY)[1]).forEach((x, idx, a) => {
-    const s0 = score(sp, x), inBest = bi && x.hr >= bi.from && x.hr < bi.to, prev = a[idx - 1], tr = prev && x.sea != null && prev.sea != null ? (x.sea > prev.sea ? "↑" : "↓") : "";
-    h += '<tr class="' + (inBest ? "best" : "") + '"><td>' + hh(x.hr) + '</td><td><span class="pill" style="background:' + col(s0) + ';color:' + inkOn(s0) + '">' + s0 + "</span></td><td>" + fw(x.ws) + "</td><td>" + fw(x.gust) + "</td><td>" + arrow(x.wd) + " " + Math.round(x.wd) + "°</td><td>" +
-      (x.wave != null ? x.wave.toFixed(1).replace(".", ",") + " m" : "–") + "</td><td>" + (x.per != null ? Math.round(x.per) + " s" : "–") + "</td><td>" + (x.sea != null ? x.sea.toFixed(2).replace(".", ",") + " m " + tr : "–") + "</td><td>" +
-      (x.cur != null ? fw(x.cur / 3.6) + " " + arrow(x.curd) : "–") + "</td><td>" + (x.temp != null ? Math.round(x.temp) + "°" : "–") + "</td></tr>";
-  });
-  h += "</table></div><div class=\"note\" style=\"margin-top:6px\">Vette rijen zijn het beste venster van " + S.rules.hours + " uur. Water ↑ is opkomend, ↓ is aflopend. Pijltje bij stroming wijst waarheen het water stroomt.</div></div>";
+  h += '</table></div><div class="note">Wind, vlaag en stroom in ' + u() + ". Vet is het beste venster van " + S.rules.hours + " uur. Stroom en golven komen uit een grof zeemodel, dus gebruik die als richtlijn.</div></details>";
   v.innerHTML = h;
-  v.querySelectorAll(".hit").forEach(r => r.onclick = () => { SELDAY = r.dataset.d; draw(); });
-  drawSettings(); drawRules(); drawSync();
+  v.querySelectorAll(".days button").forEach(b => b.onclick = () => { const x = v.querySelector(".days").scrollLeft; SELDAY = b.dataset.d; drawSpot(); v.querySelector(".days").scrollLeft = x; });
+  $("dTab").ontoggle = e => { TABOPEN = e.target.open; };
+  drawChart(sp, d, i);
 }
 
-// Tabblad Week: per dag de beste spot, alleen dagen waarop minstens een spot de weekdrempel haalt (standaard 60)
-function weekRows() {
-  const R = S.rules, now = new Date(), today = now.toLocaleDateString("sv-SE"), hrNow = now.getHours(), per = {};
+// Drie grafieken onder elkaar met dezelfde tijdas: wind en vlagen, richting, getij. Lijn met punten is gemeten, gekleurd vlak of stippellijn is verwacht.
+function drawChart(sp, d, info) {
+  const box = $("chart"); if (!box) return;
+  const R = S.rules, W = Math.max(300, Math.round(box.clientWidth || 340)), L = 30, PR = 10, iw = W - L - PR, day0 = +new Date(SELDAY + "T00:00"), now = Date.now(), isT = SELDAY === today();
+  const [f, l] = rng(SELDAY), h0 = Math.max(0, f - 1), h1 = Math.min(24, Math.max(l + 2, isT ? Math.min(24, new Date().getHours() + 1) : 0));
+  const T0 = +new Date(day0 + h0 * 36e5), T1 = day0 + h1 * 36e5, X = t => L + (t - T0) / (T1 - T0) * iw, inR = t => t >= T0 - 1 && t <= T1 + 1;
+  const z = SUN[SELDAY], l0 = z ? +new Date(z[0]) - 24e5 : T0, l1 = z ? +new Date(z[1]) + 24e5 : T1;
+  const m = windM(sp), o = isT && m && OBS[m.id] || {}, wt = waterM(sp), T = wt && TIDE[wt.id] || {};
+  const mw = (o["WN.4"] || o["WN.1"] || []).filter(e => inR(e[0])), mg = (o["WN.5"] || []).filter(e => inR(e[0])), md = (o["WN.2"] || []).filter(e => inR(e[0])), mt = (isT && T.obs || []).filter(e => inR(e[0]));
+  const fx = d.concat(DATA[sp.id].filter(x => +new Date(x.t) === day0 + 864e5)).map(x => ({ ...x, ms: +new Date(x.t) })).filter(x => inR(x.ms)), ft = (T.fc || []).filter(e => inR(e[0]));
+  const path = a => a.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join(""), tx = (x, y, s, k = "", a = "middle") => '<text x="' + x + '" y="' + y + '" text-anchor="' + a + '" class="' + k + '">' + s + "</text>";
+  const area = (a, y0) => (a.length > 1 ? path(a) + "L" + a[a.length - 1][0] + "," + y0 + "L" + a[0][0] + "," + y0 + "Z" : "");
+  const dots = (a, c) => a.map(p => '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="1.9" fill="' + c + '"/>').join("");
+  // Hoogtes
+  const A = { y: 34, h: 170 }, ST = { y: A.y + A.h + 24 }, B = { y: ST.y + 68, h: 112 }, C = { y: B.y + B.h + 58, h: 104 }, H = C.y + C.h + 22;
+  const step = h1 - h0 > 13 ? 2 : 1;
+  const grid = P => { let s = ""; if (l0 > T0) s += '<rect x="' + L + '" y="' + P.y + '" width="' + (X(Math.min(l0, T1)) - L) + '" height="' + P.h + '" class="dark"/>'; if (l1 < T1) s += '<rect x="' + X(l1) + '" y="' + P.y + '" width="' + (X(T1) - X(l1)) + '" height="' + P.h + '" class="dark"/>';
+    for (let k = h0; k <= h1; k++) s += '<line x1="' + X(day0 + k * 36e5) + '" x2="' + X(day0 + k * 36e5) + '" y1="' + P.y + '" y2="' + (P.y + P.h) + '" class="gl"/>'; return s; };
+  const hoursX = y => { let s = ""; for (let k = h0; k <= h1; k += step) s += tx(X(day0 + k * 36e5), y, k, "ax"); return s; };
+  const nowL = P => (isT && inR(now) ? '<line x1="' + X(now) + '" x2="' + X(now) + '" y1="' + P.y + '" y2="' + (P.y + P.h) + '" class="nowl"/>' : "");
+  // 1. Wind
+  const vmax = cv(Math.max(R.orange * 1.25, ...fx.map(x => Math.max(x.ws, x.gust || 0)), ...mw.map(e => e[1]), ...mg.map(e => e[1]))) * 1.06, YA = ws => A.y + A.h - Math.min(1, cv(ws) / vmax) * A.h, ts = vmax > 40 ? 10 : vmax > 16 ? 5 : vmax > 8 ? 2 : 1;
+  let s = tx(0, 14, "Wind (" + u() + ")", "tt", "start") + '<g class="lgd"><circle cx="' + (W - 146) + '" cy="10" r="4" fill="var(--c-wind)"/>' + tx(W - 138, 14, "gemiddeld", "lg", "start") + '<circle cx="' + (W - 52) + '" cy="10" r="4" fill="var(--c-gust)"/>' + tx(W - 44, 14, "vlagen", "lg", "start") + "</g>" + grid(A);
+  const bands = [[R.orange, R.green, "#FFA43A"], [R.green, R.top, "#3FD06A"], [R.top, 99, "#8CF04B"]];
+  bands.forEach(([a, b, c]) => { const y1 = YA(b), y2 = YA(a); if (y2 > A.y + 0.5) s += '<rect x="' + L + '" y="' + y1 + '" width="' + iw + '" height="' + (y2 - y1) + '" fill="' + c + '" opacity=".22"/>'; });
+  for (let k = 0; k <= vmax; k += ts) s += tx(L - 6, A.y + A.h - k / vmax * A.h + 4, k, "ax", "end") + '<line x1="' + L + '" x2="' + (W - PR) + '" y1="' + (A.y + A.h - k / vmax * A.h) + '" y2="' + (A.y + A.h - k / vmax * A.h) + '" class="gl"/>';
+  const pa = fx.map(x => [X(x.ms), YA(x.ws)]), pg = fx.filter(x => x.gust != null).map(x => [X(x.ms), YA(x.gust)]);
+  s += '<path d="' + (pg.length > 1 && pg.length === pa.length ? path(pg) + path(pa.slice().reverse()).replace("M", "L") + "Z" : "") + '" fill="var(--c-gust)" opacity=".2"/><path d="' + path(pg) + '" class="fc" stroke="var(--c-gust)"/><path d="' + area(pa, A.y + A.h) + '" fill="var(--c-wind)" opacity=".22"/><path d="' + path(pa) + '" class="fc" stroke="var(--c-wind)"/>';
+  s += '<line x1="' + L + '" x2="' + (W - PR) + '" y1="' + YA(R.orange) + '" y2="' + YA(R.orange) + '" stroke="#D9821F" stroke-width="1.3" stroke-dasharray="5 4"/>' + tx(W - PR - 4, YA(R.orange) - 5, "surfbaar vanaf " + fw(R.orange), "thr", "end");
+  const qg = mg.map(e => [X(e[0]), YA(e[1])]), qw = mw.map(e => [X(e[0]), YA(e[1])]);
+  s += '<path d="' + path(qg) + '" class="ms" stroke="var(--c-gust)"/>' + dots(qg, "var(--c-gust)") + '<path d="' + path(qw) + '" class="ms" stroke="var(--c-wind)"/>' + dots(qw, "var(--c-wind)") + nowL(A);
+  if (info && info.m >= R.alert) s += '<rect x="' + X(day0 + info.from * 36e5) + '" y="' + A.y + '" width="' + (X(day0 + info.to * 36e5) - X(day0 + info.from * 36e5)) + '" height="' + A.h + '" rx="6" class="bw"/>';
+  s += hoursX(A.y + A.h + 15);
+  // Score per uur
+  fx.filter(x => x.day === SELDAY && x.hr >= f && x.hr <= l).forEach(x => { const a = X(x.ms), w = iw / (h1 - h0), n = score(sp, x), past = isT && x.ms + 36e5 <= now; s += '<g opacity="' + (past ? 0.4 : 1) + '"><rect x="' + (a + 1.5) + '" y="' + ST.y + '" width="' + (w - 3) + '" height="22" rx="6" fill="' + col(n) + '"/>' + (w > 15 ? '<text x="' + (a + w / 2) + '" y="' + (ST.y + 15) + '" text-anchor="middle" class="sc">' + n + "</text>" : "") + "</g>"; });
+  s += tx(0, ST.y + 15, "Score", "ax", "start");
+  // 2. Richting
+  const YB = g => B.y + B.h - g / 360 * B.h; s += tx(0, B.y - 14, "Richting (graden)", "tt", "start") + grid(B);
+  const zone = (a, b, c, op) => { a = (a + 360) % 360; b = (b + 360) % 360; return (a <= b ? [[a, b]] : [[a, 360], [0, b]]).map(([p, q]) => '<rect x="' + L + '" y="' + YB(q) + '" width="' + iw + '" height="' + (YB(p) - YB(q)) + '" fill="' + c + '" opacity="' + op + '"/>').join(""); };
+  goodSp(sp).forEach(([a, b]) => { s += zone(a - R.margin, b + R.margin, "#FFA43A", 0.18) + zone(a, b, "#3FD06A", 0.42); });
+  [[0, "N 0"], [90, "O 90"], [180, "Z 180"], [270, "W 270"], [360, "N"]].forEach(([g, n]) => { s += '<line x1="' + L + '" x2="' + (W - PR) + '" y1="' + YB(g) + '" y2="' + YB(g) + '" class="gl"/>' + tx(L - 5, YB(g) + 4, n.length > 1 && W < 330 ? n[0] : n.replace(/ .*/, ""), "ax", "end"); });
+  const seg = a => { let out = "", p = null; a.forEach(([x, g]) => { out += (p == null || Math.abs(g - p) > 180 ? "M" : "L") + x.toFixed(1) + "," + YB(g).toFixed(1); p = g; }); return out; };
+  s += '<path d="' + seg(fx.map(x => [X(x.ms), x.wd])) + '" class="fc" stroke="var(--c-dir)" stroke-width="2"/>' + '<path d="' + seg(md.map(e => [X(e[0]), e[1]])) + '" class="ms" stroke="var(--c-dir)" stroke-width="1"/>' + dots(md.map(e => [X(e[0]), YB(e[1])]), "var(--c-dir)") + nowL(B) + hoursX(B.y + B.h + 15);
+  s += tx(W - PR, B.y - 14, "groen = goede hoek", "lg", "end");
+  // 3. Getij
+  s += tx(0, C.y - 14, "Getij (cm NAP)", "tt", "start");
+  if (ft.length) {
+    const vs = ft.concat(mt).map(e => e[1]), lo = Math.min(...vs), hi = Math.max(...vs), p0 = (hi - lo) * 0.24 || 10, YC = c => C.y + C.h - (c - lo + p0 * 1.1) / (hi - lo + 2.1 * p0) * C.h, st = hi - lo > 160 ? 100 : 50;
+    s += grid(C); for (let k = Math.ceil(lo / st) * st; k <= hi; k += st) s += '<line x1="' + L + '" x2="' + (W - PR) + '" y1="' + YC(k) + '" y2="' + YC(k) + '" class="gl"/>' + tx(L - 5, YC(k) + 4, k, "ax", "end");
+    const pt = ft.map(e => [X(e[0]), YC(e[1])]); s += '<path d="' + area(pt, C.y + C.h) + '" fill="var(--tide)" opacity=".2"/><path d="' + path(pt) + '" class="fc" stroke="var(--tide)"/><path d="' + path(mt.map(e => [X(e[0]), YC(e[1])])) + '" fill="none" stroke="var(--tide)" stroke-width="2.4" stroke-linecap="round"/>' + nowL(C);
+    tideTurns(T.fc, T0, T1).forEach(([k, t, c]) => { const x = Math.min(W - PR - 32, Math.max(L + 32, X(t))); s += '<circle cx="' + X(t) + '" cy="' + YC(c) + '" r="3" fill="var(--tide)"/>' + tx(x, YC(c) + (k === "HW" ? -7 : 15), (k === "HW" ? "hoog " : "laag ") + hm(t), "tl"); });
+    s += hoursX(C.y + C.h + 15);
+  } else s += tx(0, C.y + 14, wt ? "Getij ophalen…" : "Geen watermeter in de buurt van deze spot.", "lg", "start");
+  s += '<line id="cur" y1="' + A.y + '" y2="' + (C.y + C.h) + '" class="cur" style="display:none"/>';
+  box.innerHTML = '<div class="key"><span><i class="k1"></i>gemeten</span><span><i class="k2"></i>verwacht</span><span class="hint">Veeg om af te lezen</span></div><div id="read" class="read" aria-live="polite"></div><svg id="cs" viewBox="0 0 ' + W + " " + H + '" width="100%" role="img" aria-label="Wind, vlagen, richting en getij op ' + dayName(SELDAY) + ', gemeten en verwacht">' + s + "</svg>";
+  if (!isT) box.querySelector(".key span").style.display = "none";
+  // Aflezen: tik of sleep over de grafiek
+  const at = t => {
+    const e = fx.filter(x => x.ms <= t).pop() || fx[0]; if (!e) return;
+    const b = fx.find(x => x.ms > e.ms), k = b ? (t - e.ms) / (b.ms - e.ms) : 0, mix = q => (e[q] == null ? null : b && b[q] != null ? e[q] + (b[q] - e[q]) * k : e[q]), g = circ([{ wd: e.wd }].concat(b && k > 0.5 ? [] : [])), wd = b && k > 0.5 ? b.wd : g;
+    const w1 = near10(mw, t, 6e5), g1 = near10(mg, t, 6e5), d1 = near10(md, t, 6e5), t1 = near10(mt, t, 6e5), t2 = near10(ft, t, 6e5), row = (n, a, c) => "<div><span>" + n + "</span>" + (isT ? "<b>" + a + "</b>" : "") + (isT ? "<em>" + c + "</em>" : "<b>" + c + "</b>") + "</div>";
+    $("read").innerHTML = '<div class="rh"><span>' + hm(t) + "</span>" + (isT ? "<b>gemeten</b><em>verwacht</em>" : "<b>verwacht</b>") + "</div>" + row("Gemiddeld", w1 == null ? "–" : fw(w1), fw(mix("ws"))) + row("Vlagen", g1 == null ? "–" : fw(g1), fw(mix("gust"))) + row("Richting", d1 == null ? "–" : Math.round(d1) + "°", Math.round(wd) + "°") + row("Water", t1 == null ? "–" : Math.round(t1), t2 == null ? "–" : Math.round(t2));
+  };
+  const r10 = t => Math.round(t / 6e5) * 6e5, last = mw.length ? mw[mw.length - 1][0] : now;
+  at(isT ? Math.min(T1, Math.max(T0, r10(last))) : day0 + (info ? info.from : 12) * 36e5);
+  const svg = $("cs"), mv = ev => { const q = svg.getBoundingClientRect(), t = Math.min(T1, Math.max(T0, r10(T0 + ((ev.clientX - q.left) / q.width * W - L) / iw * (T1 - T0)))), c = $("cur"); c.setAttribute("x1", X(t)); c.setAttribute("x2", X(t)); c.style.display = ""; at(t); };
+  svg.onpointerdown = mv; svg.onpointermove = ev => { if (ev.pointerType === "mouse" || ev.buttons) mv(ev); };
+}
+
+// Tabblad Week: bovenaan dezelfde beste dag als de widget, dan de wind nu, dan per dag de beste spot
+function weekAll() {
+  const R = S.rules, td = today(), hrNow = new Date().getHours(), per = {};
   S.spots.forEach((sp, order) => {
     const arr = DATA[sp.id]; if (!arr) return;
     SUN = arr.sun || {};
     const g = groupDays(arr);
-    Object.keys(g).filter(d => d >= today).forEach(d => {
-      const hrs = d === today ? g[d].filter(h => h.hr >= hrNow) : g[d], i = dayInfo(sp, hrs);
-      if (!i) return;
-      const wnd = i.hrs.filter(h => h.hr >= i.from && h.hr < i.to), tp = wnd.map(h => h.temp).filter(x => x != null);
-      (per[d] = per[d] || []).push({ sp, rank: order, m: i.m, from: i.from, to: i.to, ws: i.ws, wd: i.wd, temp: tp.length ? tp.reduce((a, b) => a + b, 0) / tp.length : null });
+    Object.keys(g).filter(d => d >= td).forEach(d => {
+      const i = dayInfo(sp, d === td ? g[d].filter(h => h.hr >= hrNow) : g[d]); if (!i) return;
+      const tp = i.hrs.filter(h => h.hr >= i.from && h.hr < i.to).map(h => h.temp).filter(x => x != null);
+      (per[d] = per[d] || []).push({ sp, rank: order, day: d, m: i.m, from: i.from, to: i.to, ws: i.ws, wd: i.wd, temp: tp.length ? tp.reduce((a, b) => a + b, 0) / tp.length : null });
     });
   });
-  return Object.keys(per).sort().slice(0, 7).map(d => {
-    const best = pick(R, per[d]); if (best.m < R.week) return null;
-    return { day: d, best, others: per[d].filter(x => x !== best && x.m >= R.week).sort((a, b) => b.m - a.m) };
-  }).filter(Boolean);
+  return Object.keys(per).sort().slice(0, 7).map(d => { const best = pick(R, per[d]); return { day: d, best, others: per[d].filter(x => x !== best && x.m >= R.week).sort((a, b) => b.m - a.m) }; });
 }
+const weekRows = () => weekAll().filter(r => r.best.m >= S.rules.week);
 function drawWeek() {
-  const v = $("view"), R = S.rules;
-  if (!S.spots.some(sp => DATA[sp.id])) { v.innerHTML = '<div class="card">Gegevens ophalen…</div>'; return; }
-  const rows = weekRows();
-  let h = '<div class="card"><div class="note" style="margin-bottom:6px">Per dag de beste spot van de komende 7 dagen. Alleen dagen waarop een spot ' + R.week + ' of hoger haalt. Bij bijna gelijke scores (binnen ' + R.close + ' punten) wint je voorkeursspot. Tik op een dag voor het uurdetail.</div>';
-  if (!rows.length) h += '<div class="sub" style="padding:8px 0">Geen dag met een score van ' + R.week + ' of hoger op een van je spots.</div>';
-  rows.forEach(r => {
-    const b = r.best, nm = dayName(r.day).split(" "), win = hh(b.from).slice(0, 2) + "–" + hh(b.to).slice(0, 2) + "u";
-    h += '<div class="wk" data-sp="' + esc(b.sp.id) + '" data-d="' + r.day + '"><div class="d"><b>' + nm[0] + '</b><span>' + nm[1] + '</span></div><div class="m"><div class="t"><span class="pill" style="background:' + col(b.m) + ';color:' + inkOn(b.m) + '">' + b.m + "</span>" + esc(b.sp.name) + '</div><div class="l">' +
-      win + " · " + fw(b.ws) + " " + u() + " uit " + Math.round(b.wd) + "° " + compass(b.wd) + (b.temp != null ? " · " + Math.round(b.temp) + "°" : "") + "</div>" +
-      (r.others.length ? '<div class="o">Ook goed: ' + r.others.map(o => esc(o.sp.name) + " " + o.m).join(", ") + "</div>" : "") + "</div></div>";
-  });
-  v.innerHTML = h + "</div>";
-  v.querySelectorAll(".wk").forEach(el => el.onclick = () => { S.sel = el.dataset.sp; SELDAY = el.dataset.d; save(); draw(); });
+  const v = $("view"), R = S.rules, all = weekAll();
+  if (!all.length) { v.innerHTML = '<div class="card sub">' + (LOADING ? "Verwachting ophalen…" : "Geen verwachting beschikbaar.") + "</div>"; return; }
+  const top = all.map(r => r.best).sort((a, b) => b.m - a.m || (b.temp || 0) - (a.temp || 0))[0], line = b => fw(b.ws) + " " + u() + " · " + Math.round(b.wd) + "° " + compass(b.wd), rows = all.filter(r => r.best.m >= R.week);
+  let h = '<section class="card tapc" data-sp="' + esc(top.sp.id) + '" data-d="' + top.day + '"><div class="sum">' + ring(top.m, 88) + '<div><div class="cap">Beste van de week</div><div class="big">' + verdict(top.m, top.ws) + '</div><div class="str">' + dayName(top.day) + " · " + esc(top.sp.name) + '</div><div class="sub">' + span(top.from, top.to) + " · " + line(top) + "</div></div></div></section>";
+  h += '<section class="card"><div class="top"><h2>Wind nu per spot</h2></div><div class="spots">' + S.spots.map(sp => { const n = nowOf(sp), m = windM(sp); return '<button data-sp="' + esc(sp.id) + '" data-d=""><b>' + (n ? '<i class="dot" style="background:' + col(score(sp, n)) + '"></i>' : "") + esc(sp.name) + "</b><span>" + (n ? fw(n.ws) + " " + u() + (n.gust != null ? ", vlagen " + fw(n.gust) : "") : m && !OBS[m.id] ? "Ophalen…" : "Geen meting") + "</span><span>" + (n ? vaan(n.wd, 13) + " " + Math.round(n.wd) + "° " + compass(n.wd) : "") + "</span></button>"; }).join("") + "</div></section>";
+  h += '<section class="card"><div class="top"><h2>Beste spot per dag</h2><span class="mut">score ' + R.week + " of hoger</span></div>";
+  if (!rows.length) h += '<div class="sub">Geen dag met een score van ' + R.week + " of hoger op een van je spots.</div>";
+  rows.forEach(r => { const b = r.best, nm = dayName(r.day).split(" ");
+    h += '<div class="wk tapc" data-sp="' + esc(b.sp.id) + '" data-d="' + r.day + '"><div class="d"><b>' + nm[0] + "</b><span>" + nm[1] + '</span></div><div class="m"><div class="t">' + pill(b.m) + esc(b.sp.name) + '</div><div class="l">' + span(b.from, b.to) + " · " + line(b) + (b.temp != null ? " · " + Math.round(b.temp) + "°C" : "") + "</div>" + (r.others.length ? '<div class="o">Ook goed: ' + r.others.map(o => esc(o.sp.name) + " " + o.m).join(", ") + "</div>" : "") + '</div><span class="chev">›</span></div>'; });
+  v.innerHTML = h + '<div class="src">Bij bijna gelijke scores (binnen ' + R.close + " punten) wint de spot die in jouw lijst bovenaan staat.</div></section>";
+  v.querySelectorAll("[data-sp]").forEach(el => el.onclick = () => go(el.dataset.sp, el.dataset.d || null));
+}
+// Status van de koppeling, zichtbaar op de knop Instellingen
+function drawLink() {
+  const ok = S.token && S.gist && !PUSHERR, b = $("lnk"); b.className = "lnk " + (ok ? "ok" : "no"); b.textContent = ok ? "Gekoppeld met widget" : PUSHERR ? "Doorsturen mislukt" : "Niet gekoppeld";
 }
 function drawSettings() {
+  if (S.sel === "week") return;
   const box = $("settings"), key = S.sel + "|" + S.unit + "|" + S.spots.length + "|" + S.rules.near; if (box.dataset.sel === key && box.children.length) return;
   box.dataset.sel = key;
   const sp = spot();
-  let h = '<div class="card"><b>' + esc(sp.name) + '</b><div class="grid" style="margin-top:8px">' +
+  let h = '<div class="blk"><div class="grid">' +
     '<div><label>Naam</label><input id="f_name" value="' + esc(sp.name) + '"></div>' +
     '<div><label>Ideale windrichting (graden)</label><input id="f_dir" type="number" inputmode="numeric" min="0" max="360" value="' + (sp.dir ?? "") + '"></div>' +
     '<div><label>Tweede richting (leeg laten mag)</label><input id="f_dir2" type="number" inputmode="numeric" min="0" max="360" value="' + (sp.dir2 ?? "") + '"></div>' +
     '<div><label>Goed bereik (± graden)</label><input id="f_w" type="number" inputmode="numeric" min="3" max="25" value="' + sp.w + '"></div></div>' +
     '<div class="note" style="margin-top:8px">Voorbeeld: ideaal 220 en goed bereik 10 betekent dat 210 tot 230 graden goed is. Binnen ' + S.rules.near + ' graden van de ideale richting krijg je de volle score, daarbuiten in het bereik hooguit Goed. De rest van de score stel je onder Score en kleuren in.</div>' +
     '<div style="margin-top:10px"><button class="danger" id="delSpot">Spot verwijderen</button></div></div>' +
-    '<div class="card"><b>Spot toevoegen</b><div class="grid" style="margin-top:8px"><div><label>Zoek plaats of strand</label><input id="q" placeholder="bijvoorbeeld Zandvoort"></div><div style="align-self:end"><button id="find" class="primary">Zoeken</button></div></div><div id="found" style="margin-top:8px"></div></div>';
-  box.innerHTML = h;
+    '<div class="blk"><b>Spot toevoegen</b><div class="grid" style="margin-top:8px"><div><label>Zoek plaats of strand</label><input id="q" placeholder="bijvoorbeeld Zandvoort"></div><div style="align-self:end"><button id="find" class="primary">Zoeken</button></div></div><div id="found" style="margin-top:8px"></div></div>';
+  box.innerHTML = h; $("spotName").textContent = sp.name;
   const upd = () => {
     sp.name = $("f_name").value || sp.name; sp.dir = num($("f_dir").value) ?? sp.dir; sp.dir2 = num($("f_dir2").value);
     const w = num($("f_w").value); if (w != null) sp.w = Math.min(25, Math.max(3, Math.round(w)));
@@ -374,19 +471,17 @@ function drawSettings() {
 
 // Score en kleuren: een set regels voor alle spots. De widget leest dezelfde set uit de gist.
 function drawRules() {
-  const box = $("rules"), R = S.rules, key = JSON.stringify(R) + "|" + S.unit + "|" + !!(S.token && S.gist); if (box.dataset.k === key && box.children.length) return; box.dataset.k = key;
+  const box = $("rules"), R = S.rules, key = JSON.stringify(R) + "|" + S.unit; if (box.dataset.k === key && box.children.length) return; box.dataset.k = key;
   const wf = (k, lab) => '<div><label>' + lab + ' (' + u() + ')</label><input data-k="' + k + '" data-wind="1" type="number" step="0.1" inputmode="decimal" value="' + cv(R[k]).toFixed(1) + '"></div>';
   const nf = (k, lab, min, max) => '<div><label>' + lab + '</label><input data-k="' + k + '" type="number" inputmode="numeric" min="' + min + '" max="' + max + '" value="' + R[k] + '"></div>';
   const chips = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].map(w => { const m = Math.round(force(R, w)); return '<span style="background:' + col(m) + ';color:' + inkOn(m) + '"><small>' + fw(w) + '</small>' + m + "</span>"; }).join("");
-  const linked = !!(S.token && S.gist);
-  box.innerHTML = '<div class="card" style="border:1.5px solid ' + (linked ? "#3FD06A" : "#FFA43A") + '"><b>' + (linked ? "Gekoppeld met de widget" : "Nog niet gekoppeld met de widget") + '</b><div class="note" style="margin-top:6px">' +
-    (linked ? "Elke wijziging hieronder gaat binnen een paar seconden naar de widget. De widget neemt hem over bij zijn volgende verversing (elk uur, of tik op de widget)." : "Wijzigingen hieronder blijven alleen in deze app. De widget rekent dan met de standaardwaarden en laat andere scores zien. Vul onderaan bij Koppeling het GitHub-token in en tik op Opslaan en koppelen.") + "</div></div>" +
-    '<div class="card"><b>Windkracht per kleur</b><div class="grid" style="margin-top:8px">' +
+  box.innerHTML =
+    '<div class="blk"><b>Windkracht per kleur</b><div class="grid" style="margin-top:8px">' +
     wf("orange", "Oranje vanaf (krap)") + wf("green", "Groen vanaf (goed)") + wf("top", "Felgroen vanaf (top)") + wf("perfFrom", "Perfect vanaf") + wf("perfTo", "Perfect tot") + "</div>" +
     '<div class="note" style="margin-top:8px">Onder oranje is het rood. Boven perfect zakt de score heel langzaam, maar blijft felgroen. Zo ziet je schaal er nu uit, bij ideale richting (wind in ' + u() + ', daaronder de score):</div><div class="scale">' + chips + "</div></div>" +
-    '<div class="card"><b>Richting</b><div class="grid" style="margin-top:8px">' + nf("near", "Felgroen binnen ± graden van de ideale richting", 0, 30) + nf("margin", "Net naast het goede bereik, tot zoveel graden, een kleur lager", 0, 45) + "</div>" +
+    '<div class="blk"><b>Richting</b><div class="grid" style="margin-top:8px">' + nf("near", "Felgroen binnen ± graden van de ideale richting", 0, 30) + nf("margin", "Net naast het goede bereik, tot zoveel graden, een kleur lager", 0, 45) + "</div>" +
     '<div class="note" style="margin-top:8px">Het goede bereik zelf stel je per spot in. Verder weg dan dit is het rood.</div></div>' +
-    '<div class="card"><b>Tijd en drempels</b><div class="grid" style="margin-top:8px">' + nf("hours", "Minimale tijd achter elkaar (uren)", 1, 6) + nf("alert", "Surfbaar vanaf score", 1, 100) + nf("week", "Tabblad Week vanaf score", 1, 100) + nf("close", "Voorkeursspot wint binnen (punten)", 0, 30) + "</div>" +
+    '<div class="blk"><b>Tijd en drempels</b><div class="grid" style="margin-top:8px">' + nf("hours", "Minimale tijd achter elkaar (uren)", 1, 6) + nf("alert", "Surfbaar vanaf score", 1, 100) + nf("week", "Tabblad Week vanaf score", 1, 100) + nf("close", "Voorkeursspot wint binnen (punten)", 0, 30) + "</div>" +
     '<div class="note" style="margin-top:8px">Surfbaar vanaf score: de widget meldt dan een dag en de app tekent een kader om het beste venster. Het tabblad Week is nooit lager dan dit getal. Bij bijna gelijke scores wint de spot die bovenaan staat.</div>' +
     '<div style="margin-top:10px"><button id="rulesReset">Standaardwaarden herstellen</button></div></div>';
   box.querySelectorAll("input").forEach(e => e.onchange = () => {
@@ -408,9 +503,9 @@ async function pushGist() {
     const r = await fetch(url, { method: S.gist ? "PATCH" : "POST", headers: { Authorization: "Bearer " + S.token, Accept: "application/vnd.github+json" }, body: JSON.stringify(body) });
     const j = await r.json(); if (!r.ok) throw new Error(j.message || r.status);
     if (!S.gist) { S.gist = j.id; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
-    $("syncMsg") && ($("syncMsg").textContent = "Opgeslagen voor de widget om " + new Date().toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" }));
-    drawSync();
-  } catch (e) { $("syncMsg") && ($("syncMsg").textContent = "Opslaan mislukt: " + e.message); }
+    PUSHERR = ""; drawSync(); drawLink();
+    $("syncMsg") && ($("syncMsg").textContent = "Doorgestuurd naar de widget om " + new Date().toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" }) + ". Tik op de widget op het pijltje rechtsboven om hem meteen bij te werken.");
+  } catch (e) { PUSHERR = e.message; drawLink(); $("syncMsg") && ($("syncMsg").textContent = "Opslaan mislukt: " + e.message); }
 }
 // Haalt de voorkeuren uit de gist als die nieuwer zijn dan wat dit apparaat heeft. Zo zie je op je telefoon wat je op je laptop hebt ingesteld.
 async function pullGist() {
@@ -450,7 +545,7 @@ function drawSync() {
 
 $("unitSeg").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.unit = b.dataset.u; save(); draw(); };
 $("reload").onclick = refresh;
-S = load(); draw(); pullGist().then(got => { if (got) draw(); refresh(); });
+S = load(); if (!S.sel) S.sel = "week"; draw(); pullGist().then(got => { if (got) draw(); refresh(); });
 </script>
 </body>
 </html>
