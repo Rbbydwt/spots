@@ -374,11 +374,14 @@ function drawSettings() {
 
 // Score en kleuren: een set regels voor alle spots. De widget leest dezelfde set uit de gist.
 function drawRules() {
-  const box = $("rules"), R = S.rules, key = JSON.stringify(R) + "|" + S.unit; if (box.dataset.k === key && box.children.length) return; box.dataset.k = key;
+  const box = $("rules"), R = S.rules, key = JSON.stringify(R) + "|" + S.unit + "|" + !!(S.token && S.gist); if (box.dataset.k === key && box.children.length) return; box.dataset.k = key;
   const wf = (k, lab) => '<div><label>' + lab + ' (' + u() + ')</label><input data-k="' + k + '" data-wind="1" type="number" step="0.1" inputmode="decimal" value="' + cv(R[k]).toFixed(1) + '"></div>';
   const nf = (k, lab, min, max) => '<div><label>' + lab + '</label><input data-k="' + k + '" type="number" inputmode="numeric" min="' + min + '" max="' + max + '" value="' + R[k] + '"></div>';
   const chips = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].map(w => { const m = Math.round(force(R, w)); return '<span style="background:' + col(m) + ';color:' + inkOn(m) + '"><small>' + fw(w) + '</small>' + m + "</span>"; }).join("");
-  box.innerHTML = '<div class="card"><b>Windkracht per kleur</b><div class="grid" style="margin-top:8px">' +
+  const linked = !!(S.token && S.gist);
+  box.innerHTML = '<div class="card" style="border:1.5px solid ' + (linked ? "#3FD06A" : "#FFA43A") + '"><b>' + (linked ? "Gekoppeld met de widget" : "Nog niet gekoppeld met de widget") + '</b><div class="note" style="margin-top:6px">' +
+    (linked ? "Elke wijziging hieronder gaat binnen een paar seconden naar de widget. De widget neemt hem over bij zijn volgende verversing (elk uur, of tik op de widget)." : "Wijzigingen hieronder blijven alleen in deze app. De widget rekent dan met de standaardwaarden en laat andere scores zien. Vul onderaan bij Koppeling het GitHub-token in en tik op Opslaan en koppelen.") + "</div></div>" +
+    '<div class="card"><b>Windkracht per kleur</b><div class="grid" style="margin-top:8px">' +
     wf("orange", "Oranje vanaf (krap)") + wf("green", "Groen vanaf (goed)") + wf("top", "Felgroen vanaf (top)") + wf("perfFrom", "Perfect vanaf") + wf("perfTo", "Perfect tot") + "</div>" +
     '<div class="note" style="margin-top:8px">Onder oranje is het rood. Boven perfect zakt de score heel langzaam, maar blijft felgroen. Zo ziet je schaal er nu uit, bij ideale richting (wind in ' + u() + ', daaronder de score):</div><div class="scale">' + chips + "</div></div>" +
     '<div class="card"><b>Richting</b><div class="grid" style="margin-top:8px">' + nf("near", "Felgroen binnen ± graden van de ideale richting", 0, 30) + nf("margin", "Net naast het goede bereik, tot zoveel graden, een kleur lager", 0, 45) + "</div>" +
@@ -439,7 +442,7 @@ function drawSync() {
     S.token = $("tok").value.trim(); const g = $("gistIn").value.trim(); if (g) S.gist = g;
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
     const got = await pullGist(); if (got) { draw(); refresh(); }
-    if (S.token && !got) pushGist();
+    if (S.token) pushGist();
     else if (got) $("syncMsg") && ($("syncMsg").textContent = "Voorkeuren opgehaald uit de gist" + (S.token ? "" : " (alleen lezen: met een token kun je ook aanpassen)"));
     else if (!S.token && !/mislukt/.test(($("syncMsg") || {}).textContent || "")) $("syncMsg") && ($("syncMsg").textContent = S.gist ? "Gekoppeld (alleen lezen). Er is niets nieuws in de gist." : "Vul een token of een gist-id in.");
   };
