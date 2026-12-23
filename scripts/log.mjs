@@ -20,15 +20,16 @@ const errors = [];
 async function get(url, opt) {
   for (let i = 0; ; i++) {
     try {
-      const r = await fetch(url, { ...opt, signal: AbortSignal.timeout(90000) });
+      const r = await fetch(url, { ...opt, signal: AbortSignal.timeout(45000) });
       const txt = await r.text();
       if (r.ok) return JSON.parse(txt);
       const err = new Error(r.status + " " + txt.slice(0, 160));
       err.stop = r.status === 400 || /Daily API request limit/.test(txt);
       throw err;
     } catch (e) {
-      if (e.stop || i >= 3) throw e;
-      await sleep(+(process.env.LOG_WAIT ?? 20000) * (i + 1));
+      if (e.stop || i >= 2) throw e;
+      // Grens per minuut: ruim een minuut wachten. Anders kort.
+      await sleep(process.env.LOG_WAIT != null ? +process.env.LOG_WAIT : /Minutely/i.test(e.message) ? 65000 : 8000 * (i + 1));
     }
   }
 }
@@ -84,8 +85,10 @@ async function main() {
   const now = new Date(process.env.LOG_NOW || Date.now()), yesterday = day(new Date(now - 86400000));
   const statusFile = `${DIR}/status.json`;
   const status = fs.existsSync(statusFile) ? JSON.parse(fs.readFileSync(statusFile, "utf8")) : { done: {} };
-  const deadline = Date.now() + 40 * 60000;
+  const deadline = Date.now() + +(process.env.LOG_MINUTES ?? 18) * 60000;
   let limited = false;
+  // Een bron die 3 keer achter elkaar faalt, slaan we deze ronde over. De volgende ronde probeert het opnieuw.
+  const fails = {}, secs = {};
   // Nieuwste maanden eerst, zodat de laatste weken er altijd in staan.
   for (const mo of months(START, yesterday).reverse()) {
     for (const st of STATIONS) {
@@ -97,11 +100,13 @@ async function main() {
       const row = t => { if (!m.has(t)) m.set(t, { t }); return m.get(t); };
       let ok = true;
       const part = async (what, fn) => {
-        if (limited && what !== "meting") { ok = false; return; }
-        try { await fn(); } catch (e) {
-          ok = false; errors.push(`${key} ${what}: ${e.message}`.slice(0, 220));
+        if ((limited && what !== "meting") || fails[what] >= 3 || Date.now() > deadline) { ok = false; return; }
+        const t0 = Date.now();
+        try { await fn(); fails[what] = 0; } catch (e) {
+          ok = false; fails[what] = (fails[what] || 0) + 1; errors.push(`${key} ${what}: ${e.message}`.slice(0, 220));
           if (/Daily API request limit/.test(e.message)) limited = true;
         }
+        secs[what] = +((secs[what] || 0) + (Date.now() - t0) / 1000).toFixed(1);
       };
       await part("meting", async () => {
         const o = await obs(st, mo.from, mo.to);
@@ -142,6 +147,7 @@ async function main() {
   fs.writeFileSync(`${DIR}/analyse.json`, JSON.stringify(result));
   status.run = now.toISOString();
   status.limited = limited;
+  status.seconds = secs;
   status.hours = Object.fromEntries(Object.entries(all).map(([k, v]) => [k, v.length]));
   status.errors = errors.slice(0, 40);
   status.errorCount = errors.length;
