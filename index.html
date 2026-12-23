@@ -240,7 +240,7 @@ async function refresh() {
 async function tick() { if (document.hidden) return; if (Date.now() - FCAT > 36e5) return refresh(); await refreshObs(); drawView(); }
 setInterval(tick, 3e5);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && FCAT) pullGist().then(g => { if (g) draw(); tick(); }); });
-let rsz = null; addEventListener("resize", () => { clearTimeout(rsz); rsz = setTimeout(() => { if (S.sel !== "week") drawSpot(); }, 200); });
+let rsz = null; addEventListener("resize", () => { clearTimeout(rsz); rsz = setTimeout(() => { if (!noSpot()) drawSpot(); }, 200); });
 
 // Beste venster per dag (R.hours uur achter elkaar), op dezelfde manier berekend als in de widget
 let SUN = {};
@@ -270,7 +270,7 @@ const windM = sp => meterOf(WINDM, sp.lat, sp.lon, 30), waterM = sp => meterOf(W
 const nowOf = sp => { const m = windM(sp), o = m && OBS[m.id]; return o ? windNow(o, Date.now()) : null; };
 async function refreshObs() {
   const now = Date.now(), d0 = new Date(); d0.setHours(0, 0, 0, 0);
-  const wm = [...new Set(S.spots.map(windM).filter(Boolean).map(m => m.id))], sp = S.sel === "week" ? null : spot(), wt = sp && waterM(sp);
+  const wm = [...new Set(S.spots.map(windM).filter(Boolean).map(m => m.id))], sp = noSpot() ? null : spot(), wt = sp && waterM(sp);
   const jobs = wm.map(async id => { const s = rwsSeries(await getJSON(rwsUrl("S_1", id, +d0, now + 6e5))); if (Object.keys(s).length) OBS[id] = s; });
   if (wt) {
     const t = TIDE[wt.id] = TIDE[wt.id] || { fc: null, at: 0 };
@@ -306,14 +306,15 @@ function draw() {
   $("unitSeg").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.u === S.unit));
   $("tabs").innerHTML = "";
   const tab = (id, name) => { const b = document.createElement("button"); b.textContent = name; b.className = id === S.sel ? "on" : ""; b.onclick = () => go(id, null); $("tabs").appendChild(b); if (id === S.sel) b.setAttribute("aria-current", "page"); };
-  tab("week", "Week"); S.spots.forEach(sp => tab(sp.id, sp.name));
+  tab("week", "Week"); S.spots.forEach(sp => tab(sp.id, sp.name)); tab("log", "Logboek");
   const on = $("tabs").querySelector(".on"); if (on) $("tabs").scrollLeft = Math.max(0, on.offsetLeft - $("tabs").offsetLeft - 60);
-  $("dSpot").style.display = S.sel === "week" ? "none" : "";
-  if (S.sel === "week") drawWeek(); else drawSpot();
+  $("dSpot").style.display = noSpot() ? "none" : "";
+  drawView();
   drawSettings(); drawRules(); drawSync(); drawLink();
 }
 function go(id, day) { S.sel = id; SELDAY = day; keep(); draw(); scrollTo(0, 0); refreshObs().then(drawView); }
-function drawView() { if (S.sel === "week") drawWeek(); else drawSpot(); }
+const noSpot = () => S.sel === "week" || S.sel === "log";
+function drawView() { if (S.sel === "log") drawLog(); else if (S.sel === "week") drawWeek(); else drawSpot(); }
 
 // Spot: wat er nu gemeten wordt, de dagen, en de grafieken van de gekozen dag
 function nowCard(sp) {
@@ -461,12 +462,50 @@ function drawWeek() {
   v.innerHTML = h + '<div class="src">Bij bijna gelijke scores (binnen ' + R.close + " punten) wint de spot die in jouw lijst bovenaan staat.</div></section>";
   v.querySelectorAll("[data-sp]").forEach(el => el.onclick = () => go(el.dataset.sp, el.dataset.d || null));
 }
+// Logboek: hoe ver zaten de modellen naast de meting. Het rekenwerk gebeurt elke dag op GitHub (scripts/log.mjs).
+const LOGURL = "https://raw.githubusercontent.com/Rbbydwt/spots/main/data/analyse.json";
+let LOG = null, LOGERR = false, LOGBUSY = false, LOGST = 0, LOGM = "KNMI";
+async function loadLog() {
+  if (LOGBUSY) return; LOGBUSY = true; LOGERR = false;
+  try { const r = await fetch(LOGURL, { cache: "no-cache" }); if (!r.ok) throw 0; LOG = await r.json(); } catch (e) { LOGERR = true; }
+  LOGBUSY = false; if (S.sel === "log") drawLog();
+}
+const pct = f => { const p = Math.round((f - 1) * 100); return p === 0 ? "klopt gemiddeld" : Math.abs(p) + "% " + (p > 0 ? "harder" : "zachter"); };
+const DIRNAAM = { N: "noordenwind", NO: "noordoostenwind", O: "oostenwind", ZO: "zuidoostenwind", Z: "zuidenwind", ZW: "zuidwestenwind", W: "westenwind", NW: "noordwestenwind" };
+const zin = p => p.group === "richting" ? "Bij " + DIRNAAM[p.name] : p.group === "windkracht" ? "Als er " + p.name + " voorspeld is" : p.group === "luchttemperatuur" ? "Bij een luchttemperatuur " + p.name : p.group === "seizoen" ? "In de " + p.name : p.group === "tijd van de dag" ? "In de " + p.name : p.group === "regen" ? (p.name === "regen" ? "Bij regen" : "Bij droog weer") : "Als " + p.name.replace("lucht", "de lucht").replace("ongeveer gelijk", "lucht en zeewater even warm zijn");
+function drawLog() {
+  const v = $("view");
+  if (!LOG) { if (!LOGBUSY && !LOGERR) loadLog(); v.innerHTML = '<div class="card sub">' + (LOGERR ? "Het logboek is nu niet op te halen. Tik rechtsboven op verversen." : "Logboek ophalen…") + "</div>"; return; }
+  const st = LOG.stations[LOGST] || LOG.stations[0], names = Object.keys(st.models), M = st.models[LOGM], total = M.lead[1];
+  const chips = (list, on, attr) => '<div class="tabs">' + list.map((n, i) => '<button ' + attr + '="' + i + '" class="' + (n === on ? "on" : "") + '">' + esc(n) + "</button>").join("") + "</div>";
+  const stName = x => x.spots.join(" en ");
+  let h = chips(LOG.stations.map(stName), stName(st), "data-st");
+  h += '<section class="card"><div class="top"><h2>Welk model zit het dichtst?</h2></div><div class="sub">Gemiddelde misser in ' + u() + ". Lager is beter.</div><div class=\"scroll\"><table><tr><th>Model</th><th>Zelfde dag</th><th>1 dag voor</th><th>2 dagen</th><th>4 dagen</th></tr>";
+  const best = Math.min(...names.map(n => st.models[n].lead[1].n ? st.models[n].lead[1].miss : 99));
+  names.forEach(n => { const L = st.models[n].lead; h += '<tr class="' + (L[1].n && L[1].miss === best ? "best" : "") + '"><td>' + n + "</td>" + [0, 1, 2, 4].map(l => "<td>" + (L[l] && L[l].n >= 100 ? fw(L[l].miss) : "–") + "</td>").join("") + "</tr>"; });
+  h += '</table></div><div class="src">Meetpunt ' + esc(st.name) + " (KNMI), van " + st.from + " t/m " + st.to + ". Alleen uren met minstens " + (S.unit === "kn" ? "8 kn" : "4 m/s") + " voorspeld." + (st.id === 225 ? " Let op: de live meter in de app (Rijkswaterstaat, zuidpier) gaf in december ongeveer 6% lager aan dan dit KNMI-meetpunt." : "") + "</div></section>";
+  h += chips(names, LOGM, "data-m");
+  if (!total.n) { v.innerHTML = h + '<div class="card sub">Voor dit model zijn hier nog geen gegevens.</div>'; bindLog(v, names); return; }
+  h += '<section class="card"><div class="top"><h2>Patronen bij ' + LOGM + '</h2></div><div>Over alles samen is de wind <b>' + pct(total.factor) + "</b>" + (Math.round((total.factor - 1) * 100) ? " dan voorspeld" : "") + ".</div>";
+  if (!M.patterns.length) h += '<div class="sub" style="margin-top:8px">Geen duidelijke afwijkingen die steeds terugkomen.</div>';
+  M.patterns.slice(0, 8).forEach(p => { h += '<div class="wk"><div class="m"><div class="t">' + esc(zin(p)) + '</div><div class="l">' + (Math.round((p.factor - 1) * 100) ? pct(p.factor) + " dan voorspeld" : "klopt gemiddeld") + " · " + p.n + " uren gemeten</div></div></div>"; });
+  h += '<div class="src">Een patroon telt pas mee als het minstens 7% van het gemiddelde afwijkt en zowel vroeger als recent te zien is.</div></section>';
+  const t = M.test;
+  if (t) h += '<section class="card"><div class="top"><h2>Helpt een correctie?</h2></div><div class="sub">Geleerd op de oudste gegevens, getest op de nieuwste ' + t.hours + ' uren. Gemiddelde misser in ' + u() + ':</div><table>' + [["Zonder correctie", t.geen], ["Eén vaste factor", t.vast], ["Per windrichting", t.richting], ["Per richting en temperatuur", t.richtingEnLucht]].map(([n, m]) => '<tr class="' + (m === Math.min(t.geen, t.vast, t.richting, t.richtingEnLucht) ? "best" : "") + '"><td>' + n + "</td><td>" + cv(m).toFixed(2).replace(".", ",") + "</td></tr>").join("") + '</table><div class="src">De correctie staat nog niet aan in de score.</div></section>';
+  h += '<section class="card tab">' + Object.entries(M.groups).map(([g, list]) => "<details><summary>Per " + esc(g) + "</summary><table><tr><th></th><th>Werkelijk</th><th>Uren</th></tr>" + list.map(x => "<tr><td>" + esc(x.name) + "</td><td>" + (x.n >= 50 ? pct(x.factor) : "te weinig") + "</td><td>" + x.n + "</td></tr>").join("") + "</table></details>").join("") + '<div class="note">Bij elke regel: hoeveel harder of zachter de wind was dan voorspeld, 1 dag van tevoren.</div></section>';
+  h += '<div class="src">Bijgewerkt ' + new Date(LOG.updated).toLocaleDateString("nl-NL", { day: "numeric", month: "long" }) + ". Metingen: KNMI. Oude voorspellingen: Open-Meteo.</div>";
+  v.innerHTML = h; bindLog(v, names);
+}
+function bindLog(v, names) {
+  v.querySelectorAll("[data-st]").forEach(b => b.onclick = () => { LOGST = +b.dataset.st; drawLog(); });
+  v.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { LOGM = names[+b.dataset.m]; drawLog(); });
+}
 // Status van de koppeling, zichtbaar op de knop Instellingen
 function drawLink() {
   const ok = S.token && S.gist && !PUSHERR, b = $("lnk"); b.className = "lnk " + (ok ? "ok" : "no"); b.textContent = ok ? "Gekoppeld met widget" : PUSHERR ? "Doorsturen mislukt" : "Niet gekoppeld";
 }
 function drawSettings() {
-  if (S.sel === "week") return;
+  if (noSpot()) return;
   const box = $("settings"), key = S.sel + "|" + S.unit + "|" + S.spots.length + "|" + S.rules.near; if (box.dataset.sel === key && box.children.length) return;
   box.dataset.sel = key;
   const sp = spot();
@@ -551,7 +590,7 @@ async function pullGist() {
     migrate(S);
     if (!S.spots.length) return false;
     if (p.unit === "ms" || p.unit === "kn") S.unit = p.unit;
-    S.rev = p.updated; if (S.sel !== "week" && !S.spots.some(s => s.id === S.sel)) S.sel = S.spots[0].id;
+    S.rev = p.updated; if (!noSpot() && !S.spots.some(s => s.id === S.sel)) S.sel = S.spots[0].id;
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
     return true;
   } catch (e) { $("syncMsg") && ($("syncMsg").textContent = "Ophalen mislukt: " + e.message); return false; }
@@ -574,7 +613,7 @@ function drawSync() {
 }
 
 $("unitSeg").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.unit = b.dataset.u; save(); draw(); };
-$("reload").onclick = refresh;
+$("reload").onclick = () => { if (S.sel === "log") loadLog(); refresh(); };
 S = load(); if (!S.sel) S.sel = "week"; draw(); pullGist().then(got => { if (got) draw(); refresh(); });
 </script>
 </body>
