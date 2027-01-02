@@ -109,22 +109,24 @@
   "330:2026-12": true,
   "312:2026-12": true
  },
- "run": "2027-01-01T13:57:29.661Z",
+ "run": "2027-01-02T12:39:02.267Z",
  "limited": false,
  "hours": {
   "225": 25990,
   "312": 26082,
   "330": 25493
  },
- "errors": [],
- "errorCount": 0,
+ "errors": [
+  "225:2026-12 zeewater: fetch failed"
+ ],
+ "errorCount": 1,
  "seconds": {
-  "meting": 1.6,
-  "KNMI": 2.8,
-  "ECMWF": 2.4,
-  "ICON": 2.6,
-  "DMI": 2.9,
-  "GFS": 2.7,
-  "zeewater": 1.2
+  "meting": 2.4,
+  "KNMI": 24.1,
+  "ECMWF": 4.8,
+  "ICON": 5.1,
+  "DMI": 5.1,
+  "GFS": 5.1,
+  "zeewater": 57.5
  }
 }
